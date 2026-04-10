@@ -19,8 +19,7 @@ import re
 import xml.etree.ElementTree as ET
 from datetime import datetime
 from db import (licitacion_existe, actualizar_licitacion, insertar_licitacion,
-                insertar_comunicacion, migrar_bd, inicializar_bd,
-                migrar_comunicaciones_unique, migrar_tipo_comunicacion)
+                insertar_comunicacion, migrar_bd, inicializar_bd)
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +27,13 @@ CAMPOS_FECHA = {'fecha', 'fmodif', 'f_publi', 'f_limite', 'f_aper'}
 CAMPOS_BOOL  = {'modificada', 'ampliada'}
 CAMPOS_FLOAT = {'imp_euros'}
 _RE_FECHA = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+
+_COLUMNAS_LICITACION = (
+    'expediente', 'tema', 'fecha', 'fmodif', 'descrip', 'contrato', 'forma',
+    'variantes', 'garantia', 'plazoejec', 'clasifica', 'info_aper', 'licita',
+    'organismo', 'administra', 'imp_euros', 'area', 'f_publi', 'f_limite',
+    'f_aper', 'modificada', 'ampliada', 'enlace', 'webinfo',
+)
 
 _FORMATOS_FECHA = [
     '%d/%m/%Y', '%d-%m-%Y', '%d/%m/%y', '%d-%m-%y',
@@ -205,19 +211,7 @@ def procesar_xml(ruta):
 
     # --- Migración de la BD ---
     inicializar_bd()
-    migrar_comunicaciones_unique()
-    migrar_tipo_comunicacion()
-    # Se construye un dict con todas las claves esperadas para pasarlas a migrar_bd,
-    # que añadirá las columnas que aún no existan en la tabla.
-    campos_prueba = {
-        'expediente': None, 'tema': None, 'fecha': None, 'fmodif': None,
-        'descrip': None, 'contrato': None, 'forma': None, 'variantes': None,
-        'garantia': None, 'plazoejec': None, 'clasifica': None, 'info_aper': None,
-        'licita': None, 'organismo': None, 'administra': None, 'imp_euros': None,
-        'area': None, 'f_publi': None, 'f_limite': None, 'f_aper': None,
-        'modificada': None, 'ampliada': None, 'enlace': None, 'webinfo': None,
-    }
-    migrar_bd(campos_prueba.keys())
+    migrar_bd(_COLUMNAS_LICITACION)
 
     insertadas = 0
     actualizadas = 0
@@ -234,38 +228,37 @@ def procesar_xml(ruta):
         campos_licitacion = {
             'expediente': lic.findtext('expediente'),
             'tema':       lic.findtext('tema'),
-            'fecha':      lic.findtext('fecha'),       # Fecha de publicación original
-            'fmodif':     lic.findtext('fmodif'),      # Fecha de última modificación
+            'fecha':      lic.findtext('fecha'),
+            'fmodif':     lic.findtext('fmodif'),
             'descrip':    lic.findtext('descrip'),
-            'contrato':   lic.findtext('contrato'),    # Tipo de contrato
-            'forma':      lic.findtext('forma'),       # Forma de adjudicación
+            'contrato':   lic.findtext('contrato'),
+            'forma':      lic.findtext('forma'),
             'variantes':  lic.findtext('variantes'),
             'garantia':   lic.findtext('garantia'),
-            'plazoejec':  lic.findtext('plazoejec'),   # Plazo de ejecución
-            'clasifica':  lic.findtext('clasifica'),   # Clasificación requerida
-            'info_aper':  lic.findtext('info_aper'),   # Info acto de apertura
-            'licita':     lic.findtext('licita'),      # Importe de licitación
+            'plazoejec':  lic.findtext('plazoejec'),
+            'clasifica':  lic.findtext('clasifica'),
+            'info_aper':  lic.findtext('info_aper'),
+            'licita':     lic.findtext('licita'),
             'organismo':  lic.findtext('organismo'),
-            'administra': lic.findtext('administra'),  # Administración convocante
-            'imp_euros':  lic.findtext('imp_euros'),   # Importe en euros
+            'administra': lic.findtext('administra'),
+            'imp_euros':  lic.findtext('imp_euros'),
             'area':       lic.findtext('area'),
-            'f_publi':    lic.findtext('f_publi'),     # Fecha de publicación
-            'f_limite':   lic.findtext('f_limite'),    # Fecha límite de presentación
-            'f_aper':     lic.findtext('f_aper'),      # Fecha de apertura de plicas
-            'modificada': lic.findtext('modificada'),  # Flag de licitación modificada
-            'ampliada':   lic.findtext('ampliada'),    # Flag de plazo ampliado
-            'enlace':     lic.findtext('enlace'),      # URL del anuncio oficial
-            'webinfo':    lic.findtext('webinfo'),     # URL de información adicional
+            'f_publi':    lic.findtext('f_publi'),
+            'f_limite':   lic.findtext('f_limite'),
+            'f_aper':     lic.findtext('f_aper'),
+            'modificada': lic.findtext('modificada'),
+            'ampliada':   lic.findtext('ampliada'),
+            'enlace':     lic.findtext('enlace'),
+            'webinfo':    lic.findtext('webinfo'),
         }
 
-        # Campos de la tabla de comunicaciones (fechas y textos de avisos)
         campos_comunicacion = {
-            'publica':   lic.findtext('publica'),    # Texto de publicación
-            'limite':    lic.findtext('limite'),     # Texto de fecha límite
-            'apertura':  lic.findtext('apertura'),   # Texto de apertura
-            'observa':   lic.findtext('observa'),    # Observaciones
-            'info':      lic.findtext('info'),       # Información general
-            'info_pres': lic.findtext('info_pres'),  # Info de presentación
+            'publica':   lic.findtext('publica'),
+            'limite':    lic.findtext('limite'),
+            'apertura':  lic.findtext('apertura'),
+            'observa':   lic.findtext('observa'),
+            'info':      lic.findtext('info'),
+            'info_pres': lic.findtext('info_pres'),
         }
 
         # Normalizar y limpiar los valores antes de persistirlos
@@ -279,7 +272,6 @@ def procesar_xml(ruta):
         # Clasificar el tipo de comunicación antes de persistirla
         tipo = clasificar_comunicacion(campos_licitacion, campos_comunicacion)
 
-        # Tupla para insertar_comunicacion: (codigo, tipo, publica, limite, apertura, observa, info, info_pres)
         datos_comunicacion = (codigo, tipo, *campos_comunicacion.values())
 
         # Insertar o actualizar la licitación

@@ -33,23 +33,6 @@ from insertar_datos import procesar_xml
 
 load_dotenv()
 
-# ── Configuración de logging ────────────────────────────────────────────────
-_fmt = logging.Formatter(
-    fmt="%(asctime)s  %(levelname)-8s  %(name)s — %(message)s",
-    datefmt="%Y-%m-%d %H:%M:%S",
-)
-
-_file_handler = logging.FileHandler("prometeo.log", encoding="utf-8")
-_file_handler.setLevel(logging.DEBUG)
-_file_handler.setFormatter(_fmt)
-
-_console_handler = logging.StreamHandler()
-_console_handler.setLevel(logging.INFO)
-_console_handler.setFormatter(_fmt)
-
-logging.basicConfig(level=logging.DEBUG, handlers=[_file_handler, _console_handler])
-# ────────────────────────────────────────────────────────────────────────────
-
 logger = logging.getLogger(__name__)
 
 # Credenciales leídas desde el fichero .env
@@ -115,7 +98,7 @@ def descargar_xml(mail):
     _, mensajes = mail.search(None, 'UNSEEN')
 
     ids = mensajes[0].split()
-    ids = ids[-1:]  # Limitar a los 5 más recientes
+    ids = ids[-5:]  # Limitar a los 5 más recientes
     logger.info("Correos a revisar: %d", len(ids))
 
     ya_procesados = _cargar_procesados()
@@ -185,4 +168,17 @@ def main():
     logger.info("Desconectado de Gmail.")
 
 
-main()
+if __name__ == '__main__':
+    _fmt = logging.Formatter(
+        fmt="%(asctime)s  %(levelname)-8s  %(name)s — %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
+    )
+    _file_handler = logging.FileHandler("prometeo.log", encoding="utf-8")
+    _file_handler.setLevel(logging.DEBUG)
+    _file_handler.setFormatter(_fmt)
+    _console_handler = logging.StreamHandler()
+    _console_handler.setLevel(logging.INFO)
+    _console_handler.setFormatter(_fmt)
+    logging.basicConfig(level=logging.DEBUG, handlers=[_file_handler, _console_handler])
+
+    main()

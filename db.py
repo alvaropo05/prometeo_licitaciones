@@ -44,7 +44,7 @@ def migrar_bd(campos_licitacion):
     conn = conectar()
     cursor = conn.cursor()
     cursor.execute("PRAGMA table_info(licitaciones)")
-    columnas_existentes = [row[1] for row in cursor.fetchall()]
+    columnas_existentes = {row[1] for row in cursor.fetchall()}
 
     columnas_añadidas = []
     for columna in campos_licitacion:
@@ -57,10 +57,6 @@ def migrar_bd(campos_licitacion):
 
     conn.commit()
     conn.close()
-
-
-def migrar_tipo_comunicacion():
-    """Obsoleta: la migración está integrada en base_datos.inicializar_esquema."""
 
 
 def licitacion_existe(codigo):
@@ -138,5 +134,3 @@ def insertar_comunicacion(datos_comunicacion):
     conn.close()
 
 
-def migrar_comunicaciones_unique():
-    """Obsoleta: la migración está integrada en base_datos.inicializar_esquema."""
