@@ -1,0 +1,23 @@
+# Credenciales
+.env
+
+# Entorno virtual (creado con python -m venv en esta carpeta)
+Lib/
+Scripts/
+Include/
+pyvenv.cfg
+
+# Base de datos y logs generados en ejecución
+*.db
+prometeo.log
+
+# Carpeta de XMLs descargados y registro de procesados
+entrada/
+
+# Carpeta de pruebas local
+secundarios(pruebas)/
+
+# Caché Python y Claude
+__pycache__/
+*.pyc
+.claude/
