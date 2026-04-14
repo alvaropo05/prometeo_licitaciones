@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import type { FiltrosState } from '../../types'
 
+const DEBOUNCE_MS = 300
+
 interface FiltrosBarProps {
   filtros: FiltrosState
   onChange: (next: FiltrosState) => void
@@ -17,9 +19,9 @@ export default function FiltrosBar({ filtros, onChange, areas, contratos }: Filt
       if (localQ !== filtros.q) {
         onChange({ ...filtros, q: localQ, page: 1 })
       }
-    }, 300)
+    }, DEBOUNCE_MS)
     return () => clearTimeout(timer)
-  }, [localQ])
+  }, [localQ, filtros, onChange])
 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 bg-white p-4">

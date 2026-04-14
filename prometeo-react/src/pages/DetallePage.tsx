@@ -5,21 +5,7 @@ import ErrorMessage from '../components/ui/ErrorMessage'
 import { useLicitacion } from '../hooks/useLicitacion'
 import { useComunicaciones } from '../hooks/useComunicaciones'
 import type { Licitacion, Comunicacion } from '../types'
-
-function formatDate(d: string | null): string {
-  if (!d) return '—'
-  const [y, m, day] = d.split('-')
-  return `${day}/${m}/${y}`
-}
-
-function formatEuros(n: number | null): string {
-  if (n == null) return '—'
-  return new Intl.NumberFormat('es-ES', {
-    style: 'currency',
-    currency: 'EUR',
-    maximumFractionDigits: 0,
-  }).format(n)
-}
+import { formatDate, formatEuros } from '../utils/format'
 
 const FIELD_LABELS: Record<string, string> = {
   tema: 'Tema',

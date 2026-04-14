@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import type { Licitacion } from '../../types'
+import { formatDate, formatEuros } from '../../utils/format'
 
 interface LicitacionesTableProps {
   items: Licitacion[]
@@ -7,21 +8,6 @@ interface LicitacionesTableProps {
   page: number
   pageSize: number
   onPageChange: (page: number) => void
-}
-
-function formatDate(d: string | null): string {
-  if (!d) return '—'
-  const [y, m, day] = d.split('-')
-  return `${day}/${m}/${y}`
-}
-
-function formatEuros(n: number | null): string {
-  if (n == null) return '—'
-  return new Intl.NumberFormat('es-ES', {
-    style: 'currency',
-    currency: 'EUR',
-    maximumFractionDigits: 0,
-  }).format(n)
 }
 
 function isExpired(f_limite: string | null): boolean {

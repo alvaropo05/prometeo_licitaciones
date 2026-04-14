@@ -13,19 +13,7 @@ import KpiCard from '../components/ui/KpiCard'
 import Spinner from '../components/ui/Spinner'
 import ErrorMessage from '../components/ui/ErrorMessage'
 import { useDashboard } from '../hooks/useDashboard'
-
-function formatEuros(n: number): string {
-  return new Intl.NumberFormat('es-ES', {
-    style: 'currency',
-    currency: 'EUR',
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  }).format(n)
-}
-
-function truncate(s: string, max = 30): string {
-  return s.length > max ? s.slice(0, max) + '…' : s
-}
+import { formatEurosCompact, truncate } from '../utils/format'
 
 export default function DashboardPage() {
   const { data, isLoading, isError } = useDashboard()
@@ -40,7 +28,7 @@ export default function DashboardPage() {
       {/* KPI cards */}
       <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <KpiCard label="Total licitaciones" value={data.total_licitaciones.toLocaleString('es-ES')} />
-        <KpiCard label="Importe total" value={formatEuros(data.importe_total)} />
+        <KpiCard label="Importe total" value={formatEurosCompact(data.importe_total)} />
         <KpiCard label="Organismos" value={data.organismos_distintos.toLocaleString('es-ES')} />
         <KpiCard label="Activas" value={data.activas.toLocaleString('es-ES')} subtext="f. limite vigente" />
       </div>
