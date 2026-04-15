@@ -7,6 +7,12 @@ import { useComunicaciones } from '../hooks/useComunicaciones'
 import type { Licitacion, Comunicacion } from '../types'
 import { formatDate, formatEuros } from '../utils/format'
 
+/**
+ * Mapa de clave de campo → etiqueta legible para mostrar en la sección
+ * "Ver todos los campos". Solo se incluyen los campos que tienen significado
+ * para el usuario final; se omiten `codigo`, `descrip` y `enlace` porque
+ * ya se muestran de forma prominente en la cabecera.
+ */
 const FIELD_LABELS: Record<string, string> = {
   tema: 'Tema',
   fecha: 'Fecha',
@@ -31,6 +37,14 @@ const FIELD_LABELS: Record<string, string> = {
   expediente: 'Expediente',
 }
 
+/**
+ * @component
+ * Sección colapsable que muestra todos los campos de metadatos de una licitación.
+ *
+ * Itera `FIELD_LABELS` para obtener etiquetas legibles y filtra los campos
+ * vacíos, nulos o con valores "vacíos semánticos" (`'0'`, `'false'`) para no
+ * mostrar filas inútiles al usuario.
+ */
 function AllFields({ lic }: { lic: Licitacion }) {
   const entries = Object.entries(FIELD_LABELS)
     .map(([key, label]) => ({ label, value: lic[key as keyof Licitacion] }))
@@ -50,6 +64,14 @@ function AllFields({ lic }: { lic: Licitacion }) {
   )
 }
 
+/**
+ * @component
+ * Tarjeta colapsable para una comunicación individual.
+ *
+ * Usa el elemento HTML nativo `<details>/<summary>` para el acordeón,
+ * sin necesidad de JavaScript adicional. Solo muestra los campos que
+ * tienen valor para no generar filas vacías.
+ */
 function ComunicacionCard({ com }: { com: Comunicacion }) {
   const fields: { label: string; value: string }[] = []
   if (com.tipo_comunicacion) fields.push({ label: 'Tipo', value: com.tipo_comunicacion })
@@ -80,6 +102,22 @@ function ComunicacionCard({ com }: { com: Comunicacion }) {
   )
 }
 
+/**
+ * @component
+ * Página de detalle de una licitación individual.
+ *
+ * Extrae el `codigo` de los params de la URL (`/licitaciones/:codigo`).
+ * Lanza en paralelo dos queries:
+ * - `useLicitacion` para los datos del expediente.
+ * - `useComunicaciones` para el historial de notificaciones.
+ *
+ * Estructura de la página:
+ * 1. Botón "← Volver" (navega al historial anterior).
+ * 2. Fila de KPIs: importe, fecha límite, fecha apertura.
+ * 3. Cabecera: descripción, código, expediente, organismo, enlace oficial.
+ * 4. Acordeón "Ver todos los campos" con el componente `AllFields`.
+ * 5. Sección de comunicaciones con tarjetas `ComunicacionCard`.
+ */
 export default function DetallePage() {
   const { codigo } = useParams<{ codigo: string }>()
   const navigate = useNavigate()
@@ -98,14 +136,14 @@ export default function DetallePage() {
         ← Volver
       </button>
 
-      {/* KPI row */}
+      {/* Fila de KPIs */}
       <div className="mb-6 grid grid-cols-3 gap-4">
         <KpiCard label="Importe" value={formatEuros(lic.imp_euros)} />
         <KpiCard label="F. limite" value={formatDate(lic.f_limite)} />
         <KpiCard label="F. apertura" value={formatDate(lic.f_aper)} />
       </div>
 
-      {/* Title and meta */}
+      {/* Cabecera */}
       <h1 className="text-xl font-bold text-gray-900">{lic.descrip ?? 'Sin descripcion'}</h1>
       <p className="mt-1 text-sm text-gray-500">
         Codigo: <span className="font-mono">{codigo}</span>
@@ -116,12 +154,10 @@ export default function DetallePage() {
         )}
       </p>
 
-      {/* Organismo */}
       {lic.organismo && (
         <p className="mt-2 text-sm font-medium text-indigo-700">{lic.organismo}</p>
       )}
 
-      {/* External link */}
       {lic.enlace && (
         <a
           href={lic.enlace}
@@ -133,7 +169,7 @@ export default function DetallePage() {
         </a>
       )}
 
-      {/* All fields expandable */}
+      {/* Acordeón de campos adicionales */}
       <details className="mt-5 rounded-lg border border-gray-200 bg-white">
         <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50">
           Ver todos los campos

@@ -1,25 +1,48 @@
 import { useEffect, useState } from 'react'
 import type { FiltrosState } from '../../types'
 
+/** Milisegundos de espera antes de aplicar el filtro de texto libre. */
 const DEBOUNCE_MS = 300
 
+/** Props del componente FiltrosBar. */
 interface FiltrosBarProps {
+  /** Estado actual de los filtros (controlado por el padre). */
   filtros: FiltrosState
+  /** Callback que se llama cuando el usuario modifica cualquier filtro. */
   onChange: (next: FiltrosState) => void
+  /** Lista de áreas disponibles para el selector (viene de `useMeta`). */
   areas: string[]
+  /** Lista de tipos de contrato disponibles para el selector (viene de `useMeta`). */
   contratos: string[]
 }
 
+/**
+ * @component
+ * Barra de filtros de la página de licitaciones.
+ *
+ * Contiene cuatro controles:
+ * 1. **Input de texto** – búsqueda libre con debounce de 300 ms. El estado local
+ *    `localQ` absorbe cada pulsación sin actualizar los filtros globales; solo tras
+ *    300 ms de inactividad se propaga el cambio al padre y se vuelve a la página 1.
+ * 2. **Select de área** – actualiza inmediatamente al cambiar (no necesita debounce).
+ * 3. **Select de tipo de contrato** – igual que el de área.
+ * 4. **Checkbox "Solo activas"** – filtra licitaciones con `f_limite` vigente.
+ *
+ * Todos los cambios resetean la paginación a página 1 para que el usuario
+ * no quede en una página inexistente tras aplicar un filtro restrictivo.
+ */
 export default function FiltrosBar({ filtros, onChange, areas, contratos }: FiltrosBarProps) {
+  // Estado local del campo de texto para absorber pulsaciones sin disparar la API en cada tecla
   const [localQ, setLocalQ] = useState(filtros.q)
 
-  // Debounce text search 300ms
+  // Debounce: espera DEBOUNCE_MS sin cambios antes de propagar el texto al estado global
   useEffect(() => {
     const timer = setTimeout(() => {
       if (localQ !== filtros.q) {
         onChange({ ...filtros, q: localQ, page: 1 })
       }
     }, DEBOUNCE_MS)
+    // Limpia el timer anterior en cada keystroke para reiniciar la cuenta atrás
     return () => clearTimeout(timer)
   }, [localQ, filtros, onChange])
 

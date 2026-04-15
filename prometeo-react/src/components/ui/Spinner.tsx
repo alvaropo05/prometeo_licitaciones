@@ -1,3 +1,14 @@
+/**
+ * @component
+ * Indicador de carga giratorio centrado verticalmente.
+ *
+ * Implementado con CSS puro de Tailwind (`animate-spin` + borde con un cuadrante
+ * de color distinto). No acepta props. Se usa en páginas mientras se espera
+ * la respuesta de la API.
+ *
+ * @example
+ * {isLoading && <Spinner />}
+ */
 export default function Spinner() {
   return (
     <div className="flex items-center justify-center py-16">

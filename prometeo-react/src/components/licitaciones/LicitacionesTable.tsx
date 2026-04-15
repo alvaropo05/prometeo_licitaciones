@@ -2,19 +2,46 @@ import { useNavigate } from 'react-router-dom'
 import type { Licitacion } from '../../types'
 import { formatDate, formatEuros } from '../../utils/format'
 
+/** Props del componente LicitacionesTable. */
 interface LicitacionesTableProps {
+  /** Lista de licitaciones de la página actual. */
   items: Licitacion[]
+  /** Total de licitaciones que coinciden con los filtros (para la paginación). */
   total: number
+  /** Página actualmente visible (base 1). */
   page: number
+  /** Número de ítems por página (normalmente 50). */
   pageSize: number
+  /** Callback que se llama con la nueva página cuando el usuario pulsa Anterior/Siguiente. */
   onPageChange: (page: number) => void
 }
 
+/**
+ * Comprueba si una licitación ha superado su fecha límite de presentación.
+ *
+ * La comparación es lexicográfica sobre cadenas "YYYY-MM-DD", que produce
+ * el mismo orden que la comparación numérica de fechas ISO 8601.
+ *
+ * @param f_limite - Fecha límite en formato "YYYY-MM-DD", o `null`.
+ * @returns `true` si la fecha límite es anterior a hoy.
+ */
 function isExpired(f_limite: string | null): boolean {
   if (!f_limite) return false
   return f_limite < new Date().toISOString().slice(0, 10)
 }
 
+/**
+ * @component
+ * Tabla paginada de licitaciones con navegación al detalle al hacer clic en una fila.
+ *
+ * - Las filas caducadas (fecha límite pasada) se muestran en gris para indicar
+ *   que ya no están activas.
+ * - Los textos largos (descripción, organismo, área) se truncan con ellipsis y
+ *   se muestra el texto completo en el tooltip nativo (`title`).
+ * - El tipo de contrato se renderiza como una etiqueta (badge) índigo.
+ * - La paginación calcula el rango mostrado (ej. "1–50 de 342") y deshabilita
+ *   los botones Anterior/Siguiente cuando no hay más páginas.
+ */
 export default function LicitacionesTable({
   items,
   total,
@@ -23,7 +50,9 @@ export default function LicitacionesTable({
   onPageChange,
 }: LicitacionesTableProps) {
   const navigate = useNavigate()
+  // Número total de páginas para deshabilitar el botón "Siguiente" en la última
   const totalPages = Math.ceil(total / pageSize)
+  // Rango de registros mostrados en la página actual (ej. "51–100")
   const from = (page - 1) * pageSize + 1
   const to = Math.min(page * pageSize, total)
 
@@ -80,7 +109,7 @@ export default function LicitacionesTable({
         </table>
       </div>
 
-      {/* Pagination */}
+      {/* Paginación */}
       <div className="mt-3 flex items-center justify-between text-sm text-gray-600">
         <span>
           Mostrando {from}–{to} de {total}

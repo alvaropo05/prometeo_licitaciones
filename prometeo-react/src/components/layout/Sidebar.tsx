@@ -1,10 +1,21 @@
 import { NavLink } from 'react-router-dom'
 
+/** Entradas de navegación del sidebar. */
 const links = [
   { to: '/licitaciones', label: 'Licitaciones' },
   { to: '/dashboard', label: 'Dashboard' },
 ]
 
+/**
+ * @component
+ * Barra de navegación lateral izquierda de la aplicación.
+ *
+ * Muestra el nombre de la app ("Prometeo") y los enlaces principales.
+ * Usa `NavLink` de React Router, que expone `isActive` en su `className`
+ * para aplicar estilos distintos al enlace de la ruta actual:
+ * - Activo: fondo índigo suave + texto índigo oscuro.
+ * - Inactivo: texto gris, hover con fondo gris claro.
+ */
 export default function Sidebar() {
   return (
     <nav className="flex w-56 shrink-0 flex-col border-r border-gray-200 bg-white px-4 py-6">

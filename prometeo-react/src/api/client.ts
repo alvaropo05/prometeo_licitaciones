@@ -7,11 +7,27 @@ import type {
   FiltrosState,
 } from '../types'
 
+/**
+ * Instancia de Axios preconfigurada para comunicarse con la API de Prometeo.
+ *
+ * - `baseURL: '/api'` → todas las peticiones van a `/api/...`, que el proxy de Vite
+ *   redirige a `http://127.0.0.1:8000` en desarrollo (ver `vite.config.ts`).
+ * - `timeout: 15000` → si el backend no responde en 15 s, se lanza un error.
+ */
 const api = axios.create({
   baseURL: '/api',
   timeout: 15000,
 })
 
+/**
+ * Obtiene la lista paginada de licitaciones aplicando los filtros activos.
+ *
+ * Solo incluye en los query-params los filtros que tienen valor para evitar
+ * parámetros vacíos en la URL (ej. `?q=&area=` no se envían).
+ *
+ * @param filtros - Estado de filtros actual de `LicitacionesPage`.
+ * @returns Promesa con la respuesta paginada (`total`, `page`, `items`…).
+ */
 export async function fetchLicitaciones(filtros: FiltrosState): Promise<LicitacionesResponse> {
   const params: Record<string, unknown> = {
     page: filtros.page,
@@ -26,11 +42,26 @@ export async function fetchLicitaciones(filtros: FiltrosState): Promise<Licitaci
   return data
 }
 
+/**
+ * Obtiene el detalle completo de una licitación por su código único.
+ *
+ * Se usa `encodeURIComponent` porque el código puede contener barras inclinadas
+ * (ej. "2024/001234"), que en una URL serían interpretadas como separadores de ruta.
+ *
+ * @param codigo - Código de la licitación (ej. "2024/001234").
+ * @returns Promesa con todos los campos de la licitación, incluidos los de detalle.
+ */
 export async function fetchLicitacion(codigo: string): Promise<Licitacion> {
   const { data } = await api.get<Licitacion>(`/licitaciones/${encodeURIComponent(codigo)}`)
   return data
 }
 
+/**
+ * Obtiene las comunicaciones asociadas a una licitación concreta.
+ *
+ * @param codigo - Código de la licitación.
+ * @returns Promesa con el array de comunicaciones (puede estar vacío).
+ */
 export async function fetchComunicaciones(codigo: string): Promise<Comunicacion[]> {
   const { data } = await api.get<Comunicacion[]>(
     `/licitaciones/${encodeURIComponent(codigo)}/comunicaciones`
@@ -38,11 +69,24 @@ export async function fetchComunicaciones(codigo: string): Promise<Comunicacion[
   return data
 }
 
+/**
+ * Obtiene las estadísticas agregadas para el dashboard.
+ *
+ * @returns Promesa con KPIs, datos de gráficas y top de organismos.
+ */
 export async function fetchDashboardStats(): Promise<DashboardStats> {
   const { data } = await api.get<DashboardStats>('/dashboard/stats')
   return data
 }
 
+/**
+ * Obtiene los valores únicos de áreas y tipos de contrato para los selectores de filtro.
+ *
+ * Las dos peticiones se lanzan en paralelo con `Promise.all` para reducir
+ * el tiempo de carga del formulario de filtros.
+ *
+ * @returns Promesa con `{ areas, contratos }` listos para poblar los `<select>`.
+ */
 export async function fetchMeta(): Promise<{ areas: string[]; contratos: string[] }> {
   const [areasRes, contratosRes] = await Promise.all([
     api.get<{ areas: string[] }>('/licitaciones/meta/areas'),

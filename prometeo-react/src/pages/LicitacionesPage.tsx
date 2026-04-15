@@ -6,6 +6,7 @@ import ErrorMessage from '../components/ui/ErrorMessage'
 import { useLicitaciones, useMeta } from '../hooks/useLicitaciones'
 import type { FiltrosState } from '../types'
 
+/** Estado de filtros inicial cuando se entra a la página por primera vez. */
 const DEFAULT_FILTROS: FiltrosState = {
   q: '',
   area: '',
@@ -14,11 +15,24 @@ const DEFAULT_FILTROS: FiltrosState = {
   page: 1,
 }
 
+/**
+ * @component
+ * Página principal del listado de licitaciones públicas.
+ *
+ * Gestiona el estado de filtros (`filtros`) localmente y lo pasa hacia abajo:
+ * - `FiltrosBar` lee y modifica los filtros.
+ * - `LicitacionesTable` muestra los resultados y controla la paginación.
+ *
+ * El cambio de cualquier filtro resetea siempre a la página 1 para evitar
+ * que el usuario se quede en una página que ya no existe con los nuevos filtros.
+ * La paginación se maneja por separado (sin reset) mediante `onPageChange`.
+ */
 export default function LicitacionesPage() {
   const [filtros, setFiltros] = useState<FiltrosState>(DEFAULT_FILTROS)
   const { data, isLoading, isError } = useLicitaciones(filtros)
   const { data: meta } = useMeta()
 
+  /** Actualiza los filtros y fuerza el reset a página 1. */
   function handleFiltrosChange(next: FiltrosState) {
     setFiltros({ ...next, page: 1 })
   }
