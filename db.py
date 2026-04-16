@@ -9,13 +9,27 @@ El esquema de las tablas está centralizado en base_datos.py.
 
 import logging
 import sqlite3
+from contextlib import contextmanager
+from pathlib import Path
 
 from base_datos import inicializar_esquema
 
-# Ruta al fichero de base de datos SQLite.
-DB = 'licitaciones.db'
+DB = str(Path(__file__).parent / 'licitaciones.db')
 
 logger = logging.getLogger(__name__)
+
+
+@contextmanager
+def _db():
+    conn = sqlite3.connect(DB)
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 
 def conectar():
@@ -25,9 +39,8 @@ def conectar():
 
 def inicializar_bd():
     """Crea o migra las tablas delegando en base_datos.inicializar_esquema."""
-    conn = conectar()
-    inicializar_esquema(conn)
-    conn.close()
+    with _db() as conn:
+        inicializar_esquema(conn)
 
 
 def migrar_bd(campos_licitacion):
@@ -41,22 +54,19 @@ def migrar_bd(campos_licitacion):
         campos_licitacion (iterable): Nombres de columna que deben existir
             en la tabla licitaciones.
     """
-    conn = conectar()
-    cursor = conn.cursor()
-    cursor.execute("PRAGMA table_info(licitaciones)")
-    columnas_existentes = {row[1] for row in cursor.fetchall()}
+    with _db() as conn:
+        columnas_existentes = {
+            row[1] for row in conn.execute("PRAGMA table_info(licitaciones)").fetchall()
+        }
 
-    columnas_añadidas = []
-    for columna in campos_licitacion:
-        if columna not in columnas_existentes:
-            cursor.execute(f"ALTER TABLE licitaciones ADD COLUMN {columna} TEXT")
-            columnas_añadidas.append(columna)
+        columnas_añadidas = []
+        for columna in campos_licitacion:
+            if columna not in columnas_existentes:
+                conn.execute(f"ALTER TABLE licitaciones ADD COLUMN {columna} TEXT")
+                columnas_añadidas.append(columna)
 
-    if columnas_añadidas:
-        logger.info("Columnas añadidas a la BD: %s", ', '.join(columnas_añadidas))
-
-    conn.commit()
-    conn.close()
+        if columnas_añadidas:
+            logger.info("Columnas añadidas a la BD: %s", ', '.join(columnas_añadidas))
 
 
 def licitacion_existe(codigo):
@@ -68,12 +78,10 @@ def licitacion_existe(codigo):
     Returns:
         bool: True si la licitación existe, False en caso contrario.
     """
-    conn = conectar()
-    cursor = conn.cursor()
-    cursor.execute("SELECT 1 FROM licitaciones WHERE codigo = ?", (codigo,))
-    existe = cursor.fetchone() is not None
-    conn.close()
-    return existe
+    with _db() as conn:
+        return conn.execute(
+            "SELECT 1 FROM licitaciones WHERE codigo = ?", (codigo,)
+        ).fetchone() is not None
 
 
 def actualizar_licitacion(codigo, campos_licitacion):
@@ -84,13 +92,10 @@ def actualizar_licitacion(codigo, campos_licitacion):
         campos_licitacion (dict): Diccionario {columna: valor} con los campos
             a modificar.
     """
-    conn = conectar()
-    cursor = conn.cursor()
-    columnas = ', '.join([f"{col} = ?" for col in campos_licitacion.keys()])
-    valores = list(campos_licitacion.values()) + [codigo]
-    cursor.execute(f"UPDATE licitaciones SET {columnas} WHERE codigo = ?", valores)
-    conn.commit()
-    conn.close()
+    with _db() as conn:
+        columnas = ', '.join([f"{col} = ?" for col in campos_licitacion.keys()])
+        valores = list(campos_licitacion.values()) + [codigo]
+        conn.execute(f"UPDATE licitaciones SET {columnas} WHERE codigo = ?", valores)
 
 
 def insertar_licitacion(codigo, campos_licitacion):
@@ -101,14 +106,11 @@ def insertar_licitacion(codigo, campos_licitacion):
         campos_licitacion (dict): Diccionario {columna: valor} con el resto de
             campos a almacenar.
     """
-    conn = conectar()
-    cursor = conn.cursor()
-    columnas = ', '.join(['codigo'] + list(campos_licitacion.keys()))
-    placeholders = ', '.join(['?'] * (len(campos_licitacion) + 1))
-    valores = [codigo] + list(campos_licitacion.values())
-    cursor.execute(f"INSERT INTO licitaciones ({columnas}) VALUES ({placeholders})", valores)
-    conn.commit()
-    conn.close()
+    with _db() as conn:
+        columnas = ', '.join(['codigo'] + list(campos_licitacion.keys()))
+        placeholders = ', '.join(['?'] * (len(campos_licitacion) + 1))
+        valores = [codigo] + list(campos_licitacion.values())
+        conn.execute(f"INSERT INTO licitaciones ({columnas}) VALUES ({placeholders})", valores)
 
 
 def insertar_comunicacion(datos_comunicacion):
@@ -122,15 +124,10 @@ def insertar_comunicacion(datos_comunicacion):
             (codigo_licitacion, tipo_comunicacion, publica, limite, apertura,
              observaciones, info, info_presentar).
     """
-    conn = conectar()
-    cursor = conn.cursor()
-    cursor.execute("""
-        INSERT OR IGNORE INTO comunicaciones (
-            codigo_licitacion, tipo_comunicacion, publica, limite, apertura,
-            observaciones, info, info_presentar
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-    """, datos_comunicacion)
-    conn.commit()
-    conn.close()
-
-
+    with _db() as conn:
+        conn.execute("""
+            INSERT OR IGNORE INTO comunicaciones (
+                codigo_licitacion, tipo_comunicacion, publica, limite, apertura,
+                observaciones, info, info_presentar
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """, datos_comunicacion)

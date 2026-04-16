@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import type { Licitacion } from '../../types'
-import { formatDate, formatEuros } from '../../utils/format'
+import { formatDate, formatEuros, truncate } from '../../utils/format'
 
 /** Props del componente LicitacionesTable. */
 interface LicitacionesTableProps {
@@ -14,33 +14,62 @@ interface LicitacionesTableProps {
   pageSize: number
   /** Callback que se llama con la nueva página cuando el usuario pulsa Anterior/Siguiente. */
   onPageChange: (page: number) => void
+  /** Campo actualmente activo para la ordenación. */
+  sortBy: string
+  /** Dirección de la ordenación actual. */
+  sortOrder: 'asc' | 'desc'
+  /** Callback que se llama cuando el usuario hace clic en una cabecera sortable. */
+  onSortChange: (col: string, order: 'asc' | 'desc') => void
 }
 
 /**
  * Comprueba si una licitación ha superado su fecha límite de presentación.
- *
- * La comparación es lexicográfica sobre cadenas "YYYY-MM-DD", que produce
- * el mismo orden que la comparación numérica de fechas ISO 8601.
- *
- * @param f_limite - Fecha límite en formato "YYYY-MM-DD", o `null`.
- * @returns `true` si la fecha límite es anterior a hoy.
  */
-function isExpired(f_limite: string | null): boolean {
+function isExpired(f_limite: string | null, today: string): boolean {
   if (!f_limite) return false
-  return f_limite < new Date().toISOString().slice(0, 10)
+  return f_limite < today
+}
+
+/** Props internas del componente de cabecera sortable. */
+interface SortThProps {
+  col: string
+  label: string
+  align?: 'left' | 'right'
+  sortBy: string
+  sortOrder: 'asc' | 'desc'
+  onSortChange: (col: string, order: 'asc' | 'desc') => void
+}
+
+/**
+ * Cabecera de columna clicable que muestra la dirección de ordenación activa.
+ * Al hacer clic en la columna activa alterna entre asc/desc;
+ * al hacer clic en una columna nueva aplica desc por defecto.
+ */
+function SortTh({ col, label, align = 'left', sortBy, sortOrder, onSortChange }: SortThProps) {
+  const active = sortBy === col
+  const icon = active ? (sortOrder === 'asc' ? '↑' : '↓') : '↕'
+  const nextOrder: 'asc' | 'desc' = active && sortOrder === 'desc' ? 'asc' : 'desc'
+
+  return (
+    <th
+      onClick={() => onSortChange(col, nextOrder)}
+      className={`cursor-pointer select-none px-4 py-3 hover:text-gray-800 ${
+        align === 'right' ? 'text-right' : 'text-left'
+      } ${active ? 'text-indigo-600' : ''}`}
+    >
+      {label}{' '}
+      <span className={active ? 'text-indigo-400' : 'text-gray-300'}>{icon}</span>
+    </th>
+  )
 }
 
 /**
  * @component
  * Tabla paginada de licitaciones con navegación al detalle al hacer clic en una fila.
  *
- * - Las filas caducadas (fecha límite pasada) se muestran en gris para indicar
- *   que ya no están activas.
- * - Los textos largos (descripción, organismo, área) se truncan con ellipsis y
- *   se muestra el texto completo en el tooltip nativo (`title`).
- * - El tipo de contrato se renderiza como una etiqueta (badge) índigo.
- * - La paginación calcula el rango mostrado (ej. "1–50 de 342") y deshabilita
- *   los botones Anterior/Siguiente cuando no hay más páginas.
+ * - Las columnas Codigo, Importe y F. Límite son sortables (clic en cabecera).
+ * - Las filas caducadas (fecha límite pasada) se muestran en gris.
+ * - Los textos largos se truncan con ellipsis y se muestra el texto completo en tooltip.
  */
 export default function LicitacionesTable({
   items,
@@ -48,11 +77,13 @@ export default function LicitacionesTable({
   page,
   pageSize,
   onPageChange,
+  sortBy,
+  sortOrder,
+  onSortChange,
 }: LicitacionesTableProps) {
   const navigate = useNavigate()
-  // Número total de páginas para deshabilitar el botón "Siguiente" en la última
+  const today = new Date().toISOString().slice(0, 10)
   const totalPages = Math.ceil(total / pageSize)
-  // Rango de registros mostrados en la página actual (ej. "51–100")
   const from = (page - 1) * pageSize + 1
   const to = Math.min(page * pageSize, total)
 
@@ -62,12 +93,12 @@ export default function LicitacionesTable({
         <table className="w-full text-sm">
           <thead className="border-b border-gray-200 bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
             <tr>
-              <th className="px-4 py-3 text-left">Codigo</th>
+              <SortTh col="codigo" label="Codigo" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
               <th className="px-4 py-3 text-left">Descripcion</th>
               <th className="px-4 py-3 text-left">Organismo</th>
               <th className="px-4 py-3 text-left">Tipo</th>
-              <th className="px-4 py-3 text-right">Importe</th>
-              <th className="px-4 py-3 text-left">F. Limite</th>
+              <SortTh col="imp_euros" label="Importe" align="right" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
+              <SortTh col="f_limite" label="F. Limite" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
               <th className="px-4 py-3 text-left">Area</th>
             </tr>
           </thead>
@@ -77,17 +108,17 @@ export default function LicitacionesTable({
                 key={item.codigo}
                 onClick={() => navigate(`/licitaciones/${encodeURIComponent(item.codigo)}`)}
                 className={`cursor-pointer transition-colors hover:bg-indigo-50 ${
-                  isExpired(item.f_limite) ? 'text-gray-400' : 'text-gray-800'
+                  isExpired(item.f_limite, today) ? 'text-gray-400' : 'text-gray-800'
                 }`}
               >
                 <td className="px-4 py-3 font-mono text-xs">{item.codigo}</td>
                 <td className="max-w-xs px-4 py-3">
                   <span title={item.descrip ?? ''}>
-                    {item.descrip ? item.descrip.slice(0, 80) + (item.descrip.length > 80 ? '…' : '') : '—'}
+                    {item.descrip ? truncate(item.descrip, 80) : '—'}
                   </span>
                 </td>
                 <td className="max-w-xs px-4 py-3">
-                  {item.organismo ? item.organismo.slice(0, 50) + (item.organismo.length > 50 ? '…' : '') : '—'}
+                  {item.organismo ? truncate(item.organismo, 50) : '—'}
                 </td>
                 <td className="px-4 py-3">
                   {item.contrato ? (
@@ -101,7 +132,7 @@ export default function LicitacionesTable({
                 <td className="px-4 py-3 text-right font-mono text-xs">{formatEuros(item.imp_euros)}</td>
                 <td className="px-4 py-3 whitespace-nowrap">{formatDate(item.f_limite)}</td>
                 <td className="max-w-[160px] px-4 py-3 text-xs text-gray-500">
-                  {item.area ? item.area.slice(0, 40) + (item.area.length > 40 ? '…' : '') : '—'}
+                  {item.area ? truncate(item.area, 40) : '—'}
                 </td>
               </tr>
             ))}

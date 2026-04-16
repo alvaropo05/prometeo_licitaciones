@@ -12,7 +12,7 @@ Dependencias externas:
 Variables de entorno requeridas (.env):
     EMAIL    -- dirección de correo Gmail (ej. usuario@gmail.com)
     PASSWORD -- contraseña de aplicación generada en la cuenta Google
-                (NO la contraseña normal; requiere 2FA activado)
+    (NO la contraseña normal; requiere 2FA activado)
 
 Flujo general:
     1. Conectar a Gmail mediante IMAP SSL.
@@ -66,9 +66,10 @@ def conectar_gmail():
 
     Raises(ERROR CONTROLADO):
         imaplib.IMAP4.error: Si las credenciales son incorrectas o la conexión
-                             falla.
+        falla.
     """
     mail = imaplib.IMAP4_SSL('imap.gmail.com')
+    mail._encoding = 'utf-8'
     mail.login(EMAIL, PASSWORD)
     return mail
 
@@ -90,7 +91,7 @@ def descargar_xml(mail):
 
     Returns:
         list[str]: Lista de rutas locales (dentro de `entrada/`) de los ficheros
-                   XML descargados. Lista vacía si no se encontró ninguno.
+        XML descargados. Lista vacía si no se encontró ninguno.
     """
     mail.select('inbox')
     logger.info("Buscando correos no leídos...")
@@ -130,6 +131,7 @@ def descargar_xml(mail):
                         contenido = base64.b64decode(payload)
 
                 if contenido:
+                    os.makedirs('entrada', exist_ok=True)
                     ruta = os.path.join('entrada', nombre)
                     with open(ruta, 'wb') as f:
                         f.write(contenido)

@@ -146,8 +146,8 @@ def inicializar_esquema(conn):
     for col in ['variantes', 'garantia', 'plazoejec', 'clasifica', 'info_aper', 'licita']:
         try:
             cursor.execute(f"ALTER TABLE licitaciones ADD COLUMN {col} TEXT")
-        except Exception:
-            pass  # La columna ya existe.
+        except sqlite3.OperationalError:
+            pass
 
     # -----------------------------------------------------------------------
     # Migración: renombrar columnas con nombres antiguos

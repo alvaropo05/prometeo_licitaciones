@@ -18,7 +18,7 @@ Interfaz web del sistema de seguimiento de licitaciones públicas. Construida co
 ## Requisitos previos
 
 - Node.js 18+
-- El backend de Prometeo corriendo en `http://127.0.0.1:8000` (ver `../prometeo-api/`)
+- El backend de Prometeo corriendo en `http://127.0.0.1:8001` (ver `../prometeo-api/`)
 
 ## Instalación y arranque
 

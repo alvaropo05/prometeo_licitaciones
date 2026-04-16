@@ -136,4 +136,8 @@ export interface FiltrosState {
   solo_activas: boolean
   /** Página actual de la paginación (base 1). */
   page: number
+  /** Campo por el que se ordena la tabla. */
+  sort_by: string
+  /** Dirección de la ordenación. */
+  order: 'asc' | 'desc'
 }

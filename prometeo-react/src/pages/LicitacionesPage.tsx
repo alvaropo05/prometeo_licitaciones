@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import FiltrosBar from '../components/licitaciones/FiltrosBar'
 import LicitacionesTable from '../components/licitaciones/LicitacionesTable'
 import Spinner from '../components/ui/Spinner'
@@ -13,6 +13,8 @@ const DEFAULT_FILTROS: FiltrosState = {
   contrato: '',
   solo_activas: false,
   page: 1,
+  sort_by: 'f_publi',
+  order: 'desc',
 }
 
 /**
@@ -32,10 +34,9 @@ export default function LicitacionesPage() {
   const { data, isLoading, isError } = useLicitaciones(filtros)
   const { data: meta } = useMeta()
 
-  /** Actualiza los filtros y fuerza el reset a página 1. */
-  function handleFiltrosChange(next: FiltrosState) {
+  const handleFiltrosChange = useCallback((next: FiltrosState) => {
     setFiltros({ ...next, page: 1 })
-  }
+  }, [])
 
   return (
     <div>
@@ -62,6 +63,11 @@ export default function LicitacionesPage() {
             page={filtros.page}
             pageSize={50}
             onPageChange={(p) => setFiltros((prev) => ({ ...prev, page: p }))}
+            sortBy={filtros.sort_by}
+            sortOrder={filtros.order}
+            onSortChange={(col, dir) =>
+              setFiltros((prev) => ({ ...prev, sort_by: col, order: dir, page: 1 }))
+            }
           />
         </>
       )}

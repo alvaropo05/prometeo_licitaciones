@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FiltrosState } from '../../types'
 
 /** Milisegundos de espera antes de aplicar el filtro de texto libre. */
@@ -32,19 +32,18 @@ interface FiltrosBarProps {
  * no quede en una página inexistente tras aplicar un filtro restrictivo.
  */
 export default function FiltrosBar({ filtros, onChange, areas, contratos }: FiltrosBarProps) {
-  // Estado local del campo de texto para absorber pulsaciones sin disparar la API en cada tecla
   const [localQ, setLocalQ] = useState(filtros.q)
+  const filtrosRef = useRef(filtros)
+  filtrosRef.current = filtros
 
-  // Debounce: espera DEBOUNCE_MS sin cambios antes de propagar el texto al estado global
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (localQ !== filtros.q) {
-        onChange({ ...filtros, q: localQ, page: 1 })
+      if (localQ !== filtrosRef.current.q) {
+        onChange({ ...filtrosRef.current, q: localQ, page: 1 })
       }
     }, DEBOUNCE_MS)
-    // Limpia el timer anterior en cada keystroke para reiniciar la cuenta atrás
     return () => clearTimeout(timer)
-  }, [localQ, filtros, onChange])
+  }, [localQ, onChange])
 
   return (
     <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 bg-white p-4">
