@@ -39,6 +39,7 @@ _TOP10_COLS = frozenset({"contrato", "area", "organismo"})
 logger = logging.getLogger(__name__)
 _sync_lock = asyncio.Lock()
 _sync_executor = ThreadPoolExecutor(max_workers=1)
+_last_sync: SyncStatus | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -420,23 +421,39 @@ def get_logs(
     return [LogEntry(**dict(r)) for r in rows]
 
 
-@app.post("/api/sync", response_model=SyncStatus)
-async def sync_correo():
-    """Conecta a Gmail, descarga XMLs nuevos y los inserta en la BD.
-
-    Solo puede ejecutarse una vez simultáneamente (Lock + ThreadPoolExecutor).
-    Si ya hay una sincronización en curso devuelve status='bloqueado' inmediatamente.
-    """
-    if _sync_lock.locked():
-        return SyncStatus(status="bloqueado", message="Sincronización ya en curso")
+async def _run_sync_background() -> None:
+    """Ejecuta la sincronización en segundo plano y guarda el resultado final."""
+    global _last_sync
     async with _sync_lock:
-        _DISTINCT_CACHE.clear()  # invalidar caché de filtros en servidor
+        _DISTINCT_CACHE.clear()
         loop = asyncio.get_running_loop()
         try:
             hay_nuevos = await loop.run_in_executor(_sync_executor, leer_correo_gmail.main)
-            if hay_nuevos:
-                return SyncStatus(status="ok", message="Sincronización completada")
-            return SyncStatus(status="sin_correos", message="No hay correos nuevos")
+            _last_sync = SyncStatus(
+                status="ok",
+                message="Sincronización completada" if hay_nuevos else "Sin correos nuevos",
+            )
+            if not hay_nuevos:
+                _last_sync = SyncStatus(status="sin_correos", message="Sin correos nuevos")
         except Exception as exc:
             logger.error("Error en sync_correo: %s", exc)
-            return SyncStatus(status="error", message=str(exc))
+            _last_sync = SyncStatus(status="error", message=str(exc))
+
+
+@app.post("/api/sync", response_model=SyncStatus)
+async def sync_correo():
+    """Lanza la sincronización en background y responde inmediatamente."""
+    if _sync_lock.locked():
+        return SyncStatus(status="bloqueado", message="Sincronización ya en curso")
+    asyncio.create_task(_run_sync_background())
+    return SyncStatus(status="bloqueado", message="Sincronización iniciada")
+
+
+@app.get("/api/sync/status", response_model=SyncStatus)
+async def sync_status():
+    """Devuelve el estado actual de la sincronización para polling del frontend."""
+    if _sync_lock.locked():
+        return SyncStatus(status="bloqueado", message="Sincronización en curso")
+    if _last_sync is None:
+        return SyncStatus(status="sin_correos", message="")
+    return _last_sync

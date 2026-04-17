@@ -6,7 +6,7 @@ import LicitacionesPage from './pages/LicitacionesPage'
 import DetallePage from './pages/DetallePage'
 import DashboardPage from './pages/DashboardPage'
 import LogsPage from './pages/LogsPage'
-import { syncCorreo } from './api/client'
+import { syncCorreo, fetchSyncStatus } from './api/client'
 import { useSyncStatus } from './context/SyncContext'
 
 /**
@@ -31,22 +31,32 @@ export default function App() {
   const hasSynced = useRef(false)
 
   useEffect(() => {
-    // El ref evita el doble-disparo de React StrictMode en desarrollo
     if (hasSynced.current) return
     hasSynced.current = true
 
+    const pollUntilDone = () => {
+      const interval = setInterval(async () => {
+        try {
+          const status = await fetchSyncStatus()
+          if (status.status !== 'bloqueado') {
+            clearInterval(interval)
+            setState(status.status)
+            setMessage(status.message)
+            queryClient.invalidateQueries({ queryKey: ['licitaciones'] })
+            queryClient.invalidateQueries({ queryKey: ['dashboard'] })
+            queryClient.invalidateQueries({ queryKey: ['meta'] })
+            queryClient.invalidateQueries({ queryKey: ['logs'] })
+          }
+        } catch {
+          clearInterval(interval)
+          setState('error')
+        }
+      }, 5000)
+    }
+
     setState('syncing')
     syncCorreo()
-      .then((result) => {
-        setState(result.status)
-        setMessage(result.message)
-        if (result.status === 'ok') {
-          // Invalidar cachés para que los nuevos datos aparezcan sin recargar
-          queryClient.invalidateQueries({ queryKey: ['licitaciones'] })
-          queryClient.invalidateQueries({ queryKey: ['dashboard'] })
-          queryClient.invalidateQueries({ queryKey: ['meta'] })
-        }
-      })
+      .then(() => pollUntilDone())
       .catch((err: Error) => {
         setState('error')
         setMessage(err?.message ?? 'Error de red')

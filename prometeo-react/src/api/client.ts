@@ -113,6 +113,11 @@ export async function syncCorreo(): Promise<SyncResult> {
   return data
 }
 
+export async function fetchSyncStatus(): Promise<SyncResult> {
+  const { data } = await api.get<SyncResult>('/sync/status')
+  return data
+}
+
 export async function fetchLogs(nivel?: string, limit = 200): Promise<LogEntry[]> {
   const params: Record<string, unknown> = { limit }
   if (nivel) params.nivel = nivel
