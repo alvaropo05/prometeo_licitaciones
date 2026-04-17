@@ -74,9 +74,9 @@ def descargar_xml(mail):
     """
     mail.select('inbox')
 
-    _, mensajes = mail.uid('search', None, 'ALL')
+    _, mensajes = mail.uid('search', None, '(X-GM-RAW "has:attachment filename:xml")')
     uids = mensajes[0].split()
-    logger.info("Correos en bandeja: %d", len(uids))
+    logger.info("Correos con adjunto XML en bandeja: %d", len(uids))
 
     resultados = []
 
@@ -87,6 +87,7 @@ def descargar_xml(mail):
             continue
 
         if not _tiene_adjunto_xml(mail, uid):
+            db.registrar_uid(uid_str)  # marcar como visto para no re-comprobar
             continue
 
         _, datos = mail.uid('fetch', uid, '(BODY.PEEK[])')
