@@ -18,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from base_datos import inicializar_esquema
+from db_log_handler import DBLogHandler
 import leer_correo_gmail
 
 # ---------------------------------------------------------------------------
@@ -44,8 +45,12 @@ _sync_executor = ThreadPoolExecutor(max_workers=1)
 # Migración del esquema al arranque
 # ---------------------------------------------------------------------------
 
+_db_log_handler: DBLogHandler | None = None
+
+
 def _ensure_schema() -> None:
     """Garantiza que el esquema está al día y que existen los índices necesarios."""
+    global _db_log_handler
     index_cols = (
         ("idx_area", "area"),
         ("idx_contrato", "contrato"),
@@ -56,6 +61,10 @@ def _ensure_schema() -> None:
         inicializar_esquema(conn)
         for idx, col in index_cols:
             conn.execute(f"CREATE INDEX IF NOT EXISTS {idx} ON licitaciones({col})")
+
+    if _db_log_handler is None:
+        _db_log_handler = DBLogHandler(DB)
+        logging.getLogger().addHandler(_db_log_handler)
 
 
 @asynccontextmanager
@@ -155,6 +164,18 @@ class SyncStatus(BaseModel):
     """Resultado de la sincronización de correo."""
     status: Literal["ok", "sin_correos", "bloqueado", "error"]
     message: str = ""
+
+
+class LogEntry(BaseModel):
+    """Entrada del log de actividad de la aplicación."""
+    id: int
+    timestamp: str
+    nivel: str
+    modulo: str
+    mensaje: str
+    nombre_fichero: str | None = None
+    filas: int | None = None
+    cpv: str | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -377,6 +398,26 @@ def dashboard_stats():
         por_mes=por_mes,
         top_organismos=top_organismos,
     )
+
+
+@app.get("/api/logs", response_model=list[LogEntry])
+def get_logs(
+    nivel: str | None = Query(None),
+    limit: int = Query(200, ge=1, le=1000),
+):
+    """Devuelve las entradas del log de actividad ordenadas por fecha descendente."""
+    with _conn() as conn:
+        if nivel:
+            rows = conn.execute(
+                "SELECT * FROM logs WHERE nivel = ? ORDER BY timestamp DESC LIMIT ?",
+                (nivel, limit),
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM logs ORDER BY timestamp DESC LIMIT ?",
+                (limit,),
+            ).fetchall()
+    return [LogEntry(**dict(r)) for r in rows]
 
 
 @app.post("/api/sync", response_model=SyncStatus)

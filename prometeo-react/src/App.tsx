@@ -5,6 +5,7 @@ import Layout from './components/layout/Layout'
 import LicitacionesPage from './pages/LicitacionesPage'
 import DetallePage from './pages/DetallePage'
 import DashboardPage from './pages/DashboardPage'
+import LogsPage from './pages/LogsPage'
 import { syncCorreo } from './api/client'
 import { useSyncStatus } from './context/SyncContext'
 
@@ -59,6 +60,7 @@ export default function App() {
         <Route path="licitaciones" element={<LicitacionesPage />} />
         <Route path="licitaciones/:codigo" element={<DetallePage />} />
         <Route path="dashboard" element={<DashboardPage />} />
+        <Route path="logs" element={<LogsPage />} />
       </Route>
     </Routes>
   )

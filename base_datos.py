@@ -184,6 +184,30 @@ def inicializar_esquema(conn):
     if 'tipo_comunicacion' not in cols_com:
         cursor.execute("ALTER TABLE comunicaciones ADD COLUMN tipo_comunicacion TEXT")
 
+    # -----------------------------------------------------------------------
+    # Tabla: logs
+    # -----------------------------------------------------------------------
+    # Registro centralizado de actividad de la aplicación visible en la UI.
+    # Los campos nombre_fichero, filas y cpv solo se rellenan en importaciones XML.
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS logs (
+            id             INTEGER PRIMARY KEY AUTOINCREMENT,
+            timestamp      TEXT    NOT NULL,
+            nivel          TEXT    NOT NULL,
+            modulo         TEXT    NOT NULL,
+            mensaje        TEXT    NOT NULL,
+            nombre_fichero TEXT,
+            filas          INTEGER,
+            cpv            TEXT
+        )
+    """)
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_logs_timestamp ON logs (timestamp DESC)
+    """)
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_logs_nivel ON logs (nivel)
+    """)
+
     conn.commit()
 
 

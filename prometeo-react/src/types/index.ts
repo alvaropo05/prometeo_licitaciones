@@ -124,6 +124,21 @@ export interface DashboardStats {
 }
 
 /**
+ * Entrada del log de actividad de la aplicación.
+ * Devuelta por `GET /logs`.
+ */
+export interface LogEntry {
+  id: number
+  timestamp: string
+  nivel: string
+  modulo: string
+  mensaje: string
+  nombre_fichero: string | null
+  filas: number | null
+  cpv: string | null
+}
+
+/**
  * Estado actual de los filtros de búsqueda en la página de licitaciones.
  * Se persiste en el estado local de `LicitacionesPage` y se pasa a la API.
  */

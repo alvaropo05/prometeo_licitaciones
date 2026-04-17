@@ -15,6 +15,7 @@ Flujo principal:
 """
 
 import logging
+import os
 import re
 import xml.etree.ElementTree as ET
 from datetime import datetime
@@ -215,6 +216,7 @@ def procesar_xml(ruta):
 
     insertadas = 0
     actualizadas = 0
+    cpv_vistos: list[str] = []
 
     # --- Procesado de cada licitación ---
     for lic in licitaciones:
@@ -223,6 +225,10 @@ def procesar_xml(ruta):
             logger.warning("Elemento <nuevo> sin <codigo>, ignorado.")
             continue
         codigo = codigo.strip()
+
+        cpv_raw = lic.findtext('cpv') or lic.findtext('CPV') or lic.findtext('tema')
+        if cpv_raw and cpv_raw.strip():
+            cpv_vistos.append(cpv_raw.strip())
 
         # Campos principales de la licitación
         campos_licitacion = {
@@ -292,6 +298,14 @@ def procesar_xml(ruta):
             logger.error("[ERROR] No se pudo insertar la comunicación de %s: %s", codigo, e)
 
     # --- Resumen final ---
-    logger.info("Licitaciones insertadas: %d", insertadas)
-    logger.info("Licitaciones actualizadas: %d", actualizadas)
-    logger.info("Proceso completado correctamente.")
+    total = insertadas + actualizadas
+    cpv_str = ", ".join(dict.fromkeys(cpv_vistos)) or None
+    logger.info(
+        "Fichero procesado: %d filas (%d nuevas, %d actualizadas)",
+        total, insertadas, actualizadas,
+        extra={
+            "nombre_fichero": os.path.basename(ruta),
+            "filas": total,
+            "cpv": cpv_str,
+        },
+    )

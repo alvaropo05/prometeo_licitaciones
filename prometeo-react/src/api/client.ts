@@ -5,6 +5,7 @@ import type {
   Comunicacion,
   DashboardStats,
   FiltrosState,
+  LogEntry,
 } from '../types'
 
 /**
@@ -109,5 +110,12 @@ export interface SyncResult {
  */
 export async function syncCorreo(): Promise<SyncResult> {
   const { data } = await api.post<SyncResult>('/sync', null, { timeout: 90_000 })
+  return data
+}
+
+export async function fetchLogs(nivel?: string, limit = 200): Promise<LogEntry[]> {
+  const params: Record<string, unknown> = { limit }
+  if (nivel) params.nivel = nivel
+  const { data } = await api.get<LogEntry[]>('/logs', { params })
   return data
 }

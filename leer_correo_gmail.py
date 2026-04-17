@@ -31,6 +31,7 @@ import re
 from dotenv import load_dotenv
 
 import db
+from db_log_handler import DBLogHandler
 from insertar_datos import procesar_xml
 
 load_dotenv()
@@ -159,6 +160,7 @@ if __name__ == '__main__':
     _console_handler = logging.StreamHandler()
     _console_handler.setLevel(logging.INFO)
     _console_handler.setFormatter(_fmt)
-    logging.basicConfig(level=logging.DEBUG, handlers=[_file_handler, _console_handler])
+    _db_handler = DBLogHandler()
+    logging.basicConfig(level=logging.DEBUG, handlers=[_file_handler, _console_handler, _db_handler])
 
     main()
