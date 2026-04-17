@@ -168,6 +168,7 @@ def main():
 
     mail.logout()
     logger.info("Desconectado de Gmail.")
+    return bool(archivos)
 
 
 if __name__ == '__main__':

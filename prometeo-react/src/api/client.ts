@@ -96,3 +96,18 @@ export async function fetchMeta(): Promise<{ areas: string[]; contratos: string[
   ])
   return { areas: areasRes.data.areas, contratos: contratosRes.data.contratos }
 }
+
+export interface SyncResult {
+  status: 'ok' | 'sin_correos' | 'bloqueado' | 'error'
+  message: string
+}
+
+/**
+ * Lanza la sincronización de correo Gmail en el servidor.
+ * El backend solo permite una sincronización simultánea (Lock).
+ * Usa timeout de 90 s porque IMAP puede tardar 20-60 s.
+ */
+export async function syncCorreo(): Promise<SyncResult> {
+  const { data } = await api.post<SyncResult>('/sync', null, { timeout: 90_000 })
+  return data
+}

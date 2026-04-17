@@ -4,8 +4,11 @@ Run: uvicorn api:app --reload --host 127.0.0.1 --port <PORT>
 """
 from __future__ import annotations
 
+import asyncio
+import logging
 import sqlite3
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
@@ -15,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from base_datos import inicializar_esquema
+import leer_correo_gmail
 
 # ---------------------------------------------------------------------------
 # Configuración
@@ -30,6 +34,10 @@ FRONTEND_ORIGINS = [
 MAX_PAGE_SIZE = 200
 _SORT_COLS = frozenset({"f_publi", "f_limite", "f_aper", "imp_euros", "organismo", "contrato", "codigo"})
 _TOP10_COLS = frozenset({"contrato", "area", "organismo"})
+
+logger = logging.getLogger(__name__)
+_sync_lock = asyncio.Lock()
+_sync_executor = ThreadPoolExecutor(max_workers=1)
 
 
 # ---------------------------------------------------------------------------
@@ -67,7 +75,7 @@ app = FastAPI(title="Prometeo API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=FRONTEND_ORIGINS,
-    allow_methods=["GET"],  # Solo lectura; la API no modifica datos
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
@@ -140,6 +148,12 @@ class DashboardStats(BaseModel):
     por_area: list[dict]          # Top 10 áreas
     por_mes: list[dict]           # Evolución mensual de publicaciones
     top_organismos: list[dict]    # Top 10 organismos por número de licitaciones
+
+
+class SyncStatus(BaseModel):
+    """Resultado de la sincronización de correo."""
+    status: Literal["ok", "sin_correos", "bloqueado", "error"]
+    message: str = ""
 
 
 # ---------------------------------------------------------------------------
@@ -360,3 +374,25 @@ def dashboard_stats():
         por_mes=por_mes,
         top_organismos=top_organismos,
     )
+
+
+@app.post("/api/sync", response_model=SyncStatus)
+async def sync_correo():
+    """Conecta a Gmail, descarga XMLs nuevos y los inserta en la BD.
+
+    Solo puede ejecutarse una vez simultáneamente (Lock + ThreadPoolExecutor).
+    Si ya hay una sincronización en curso devuelve status='bloqueado' inmediatamente.
+    """
+    if _sync_lock.locked():
+        return SyncStatus(status="bloqueado", message="Sincronización ya en curso")
+    async with _sync_lock:
+        _DISTINCT_CACHE.clear()  # invalidar caché de filtros en servidor
+        loop = asyncio.get_running_loop()
+        try:
+            hay_nuevos = await loop.run_in_executor(_sync_executor, leer_correo_gmail.main)
+            if hay_nuevos:
+                return SyncStatus(status="ok", message="Sincronización completada")
+            return SyncStatus(status="sin_correos", message="No hay correos nuevos")
+        except Exception as exc:
+            logger.error("Error en sync_correo: %s", exc)
+            return SyncStatus(status="error", message=str(exc))
