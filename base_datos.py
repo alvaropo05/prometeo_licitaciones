@@ -15,7 +15,7 @@ import sqlite3
 
 
 def inicializar_esquema(conn):
-    """Crea o actualiza las tablas `licitaciones` y `comunicaciones`.
+    """Crea o actualiza las tablas `licitaciones`, `comunicaciones` y `correos_procesados`.
 
     Puede llamarse sobre una BD ya existente: los CREATE TABLE usan
     IF NOT EXISTS y las migraciones ignoran columnas que ya existan.
@@ -119,6 +119,18 @@ def inicializar_esquema(conn):
             info_presentar    TEXT,
             FOREIGN KEY (codigo_licitacion) REFERENCES licitaciones(codigo),
             UNIQUE (codigo_licitacion, publica, observaciones)
+        )
+    """)
+
+    # -----------------------------------------------------------------------
+    # Tabla: correos_procesados
+    # -----------------------------------------------------------------------
+    # Almacena los UIDs IMAP de correos ya procesados para evitar reprocesarlos
+    # incluso si el usuario los lee/marca manualmente en Gmail.
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS correos_procesados (
+            uid           TEXT PRIMARY KEY,
+            fecha_proceso TEXT NOT NULL
         )
     """)
 

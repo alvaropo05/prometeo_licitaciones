@@ -10,6 +10,7 @@ El esquema de las tablas está centralizado en base_datos.py.
 import logging
 import sqlite3
 from contextlib import contextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 
 from base_datos import inicializar_esquema
@@ -111,6 +112,23 @@ def insertar_licitacion(codigo, campos_licitacion):
         placeholders = ', '.join(['?'] * (len(campos_licitacion) + 1))
         valores = [codigo] + list(campos_licitacion.values())
         conn.execute(f"INSERT INTO licitaciones ({columnas}) VALUES ({placeholders})", valores)
+
+
+def uid_procesado(uid: str) -> bool:
+    """Retorna True si el UID IMAP ya fue procesado."""
+    with _db() as conn:
+        return conn.execute(
+            "SELECT 1 FROM correos_procesados WHERE uid = ?", (uid,)
+        ).fetchone() is not None
+
+
+def registrar_uid(uid: str) -> None:
+    """Guarda el UID IMAP como procesado con timestamp UTC actual."""
+    with _db() as conn:
+        conn.execute(
+            "INSERT OR IGNORE INTO correos_procesados (uid, fecha_proceso) VALUES (?, ?)",
+            (uid, datetime.now(timezone.utc).isoformat()),
+        )
 
 
 def insertar_comunicacion(datos_comunicacion):
