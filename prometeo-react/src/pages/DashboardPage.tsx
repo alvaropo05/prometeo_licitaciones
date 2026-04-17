@@ -13,7 +13,7 @@ import KpiCard from '../components/ui/KpiCard'
 import Spinner from '../components/ui/Spinner'
 import ErrorMessage from '../components/ui/ErrorMessage'
 import { useDashboard } from '../hooks/useDashboard'
-import { formatEurosCompact, truncate } from '../utils/format'
+import { truncate } from '../utils/format'
 
 /**
  * @component
@@ -45,7 +45,7 @@ export default function DashboardPage() {
       {/* Fila de KPIs */}
       <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <KpiCard label="Total licitaciones" value={data.total_licitaciones.toLocaleString('es-ES')} />
-        <KpiCard label="Importe total" value={formatEurosCompact(data.importe_total)} />
+        <KpiCard label="Comunicaciones" value={(data.total_comunicaciones ?? 0).toLocaleString('es-ES')} />
         <KpiCard label="Organismos" value={data.organismos_distintos.toLocaleString('es-ES')} />
         <KpiCard label="Activas" value={data.activas.toLocaleString('es-ES')} subtext="f. limite vigente" />
       </div>

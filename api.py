@@ -144,6 +144,7 @@ class DashboardStats(BaseModel):
     importe_total: float
     organismos_distintos: int
     activas: int                  # Licitaciones cuya f_limite >= hoy
+    total_comunicaciones: int     # Total de comunicaciones en la BD
     por_contrato: list[dict]      # Top 10 tipos de contrato
     por_area: list[dict]          # Top 10 áreas
     por_mes: list[dict]           # Evolución mensual de publicaciones
@@ -364,11 +365,13 @@ def dashboard_stats():
             ).fetchall()
         ]
         top_organismos = _top10(conn, "organismo", key="organismo", val="count")
+        total_comunicaciones = conn.execute("SELECT COUNT(*) FROM comunicaciones").fetchone()[0]
     return DashboardStats(
         total_licitaciones=stats[0],
         importe_total=float(stats[1]) if stats[1] else 0.0,
         organismos_distintos=stats[2],
         activas=stats[3],
+        total_comunicaciones=total_comunicaciones,
         por_contrato=por_contrato,
         por_area=por_area,
         por_mes=por_mes,

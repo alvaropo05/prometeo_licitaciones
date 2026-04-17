@@ -111,6 +111,8 @@ export interface DashboardStats {
   organismos_distintos: number
   /** Licitaciones con fecha límite posterior a hoy. */
   activas: number
+  /** Total de comunicaciones en la base de datos. */
+  total_comunicaciones: number
   /** Top 10 tipos de contrato ordenados por frecuencia. */
   por_contrato: { name: string; value: number }[]
   /** Top 10 áreas temáticas ordenadas por frecuencia. */
