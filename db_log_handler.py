@@ -20,9 +20,6 @@ from pathlib import Path
 _DB = Path(__file__).parent / "licitaciones.db"
 
 
-_BATCH = 25
-
-
 class DBLogHandler(logging.Handler):
     """Handler que escribe en la tabla `logs` de SQLite con commits en lote."""
 
@@ -31,8 +28,8 @@ class DBLogHandler(logging.Handler):
         self._db = db_path or _DB
         self._lock = threading.Lock()
         self._conn = sqlite3.connect(str(self._db), check_same_thread=False)
+        self._conn.isolation_level = None  # autocommit: cada INSERT se cierra inmediatamente
         self._conn.execute("PRAGMA journal_mode=WAL")
-        self._pending = 0
 
     def emit(self, record: logging.LogRecord) -> None:
         try:
@@ -51,24 +48,10 @@ class DBLogHandler(logging.Handler):
                     """,
                     (ts, record.levelname, record.name, msg, nombre_fichero, filas, cpv),
                 )
-                self._pending += 1
-                if self._pending >= _BATCH:
-                    self._conn.commit()
-                    self._pending = 0
         except Exception:
             self.handleError(record)
 
-    def flush(self) -> None:
-        with self._lock:
-            if self._pending:
-                try:
-                    self._conn.commit()
-                except Exception:
-                    pass
-                self._pending = 0
-
     def close(self) -> None:
-        self.flush()
         try:
             self._conn.close()
         except Exception:
