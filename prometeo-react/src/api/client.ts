@@ -32,7 +32,7 @@ const api = axios.create({
 export async function fetchLicitaciones(filtros: FiltrosState): Promise<LicitacionesResponse> {
   const params: Record<string, unknown> = {
     page: filtros.page,
-    page_size: 50,
+    page_size: PAGE_SIZE,
   }
   if (filtros.q) params.q = filtros.q
   if (filtros.area) params.area = filtros.area
@@ -97,6 +97,8 @@ export async function fetchMeta(): Promise<{ areas: string[]; contratos: string[
   ])
   return { areas: areasRes.data.areas, contratos: contratosRes.data.contratos }
 }
+
+export const PAGE_SIZE = 50
 
 export interface SyncResult {
   status: 'ok' | 'sin_correos' | 'bloqueado' | 'error'

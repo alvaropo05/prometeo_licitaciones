@@ -133,20 +133,25 @@ def main():
     mail = conectar_gmail()
     logger.info("Conectado correctamente.")
 
-    pares = descargar_xml(mail)
+    try:
+        pares = descargar_xml(mail)
 
-    if not pares:
-        logger.info("No hay correos nuevos con XML.")
-    else:
-        for uid_str, rutas in pares:
-            for ruta in rutas:
-                logger.info("Procesando: %s", ruta)
-                procesar_xml(ruta)
-            db.registrar_uid(uid_str)
-            logger.debug("UID registrado: %s", uid_str)
+        if not pares:
+            logger.info("No hay correos nuevos con XML.")
+        else:
+            for uid_str, rutas in pares:
+                for ruta in rutas:
+                    logger.info("Procesando: %s", ruta)
+                    procesar_xml(ruta)
+                db.registrar_uid(uid_str)
+                logger.debug("UID registrado: %s", uid_str)
+    finally:
+        try:
+            mail.logout()
+            logger.info("Desconectado de Gmail.")
+        except Exception:
+            logger.warning("No se pudo cerrar la sesión IMAP correctamente.")
 
-    mail.logout()
-    logger.info("Desconectado de Gmail.")
     return bool(pares)
 
 

@@ -9,7 +9,7 @@ import logging
 import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, contextmanager
 from pathlib import Path
 from typing import Literal
 
@@ -86,7 +86,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=FRONTEND_ORIGINS,
     allow_methods=["GET", "POST"],
-    allow_headers=["*"],
+    allow_headers=["Content-Type", "Authorization", "Accept"],
 )
 
 
@@ -183,11 +183,15 @@ class LogEntry(BaseModel):
 # Utilidades internas
 # ---------------------------------------------------------------------------
 
-def _conn() -> sqlite3.Connection:
-    """Devuelve una conexión a SQLite con row_factory activado."""
+@contextmanager
+def _conn():
+    """Context manager que abre una conexión SQLite y la cierra al salir."""
     conn = sqlite3.connect(DB)
     conn.row_factory = sqlite3.Row
-    return conn
+    try:
+        yield conn
+    finally:
+        conn.close()
 
 
 def _float_or_none(value) -> float | None:
@@ -239,7 +243,12 @@ _DISTINCT_CACHE: dict[str, tuple[list[str], float]] = {}
 _DISTINCT_TTL = 300.0  # seconds; refreshes after new XML imports
 
 
+_DISTINCT_COLS = frozenset({"area", "contrato"})
+
+
 def _query_distinct(col: str) -> list[str]:
+    if col not in _DISTINCT_COLS:
+        raise ValueError(f"Columna no permitida para distinct: {col}")
     now = time.monotonic()
     cached = _DISTINCT_CACHE.get(col)
     if cached is None or now - cached[1] > _DISTINCT_TTL:
@@ -446,7 +455,7 @@ async def sync_correo():
     if _sync_lock.locked():
         return SyncStatus(status="bloqueado", message="Sincronización ya en curso")
     asyncio.create_task(_run_sync_background())
-    return SyncStatus(status="bloqueado", message="Sincronización iniciada")
+    return SyncStatus(status="ok", message="Sincronización iniciada")
 
 
 @app.get("/api/sync/status", response_model=SyncStatus)

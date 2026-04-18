@@ -4,6 +4,7 @@ import LicitacionesTable from '../components/licitaciones/LicitacionesTable'
 import Spinner from '../components/ui/Spinner'
 import ErrorMessage from '../components/ui/ErrorMessage'
 import { useLicitaciones, useMeta } from '../hooks/useLicitaciones'
+import { PAGE_SIZE } from '../api/client'
 import type { FiltrosState } from '../types'
 
 /** Estado de filtros inicial cuando se entra a la página por primera vez. */
@@ -61,7 +62,7 @@ export default function LicitacionesPage() {
             items={data.items}
             total={data.total}
             page={filtros.page}
-            pageSize={50}
+            pageSize={PAGE_SIZE}
             onPageChange={(p) => setFiltros((prev) => ({ ...prev, page: p }))}
             sortBy={filtros.sort_by}
             sortOrder={filtros.order}

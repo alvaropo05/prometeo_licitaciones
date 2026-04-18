@@ -8,6 +8,7 @@ El esquema de las tablas está centralizado en base_datos.py.
 """
 
 import logging
+import re
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -18,6 +19,15 @@ from base_datos import inicializar_esquema
 DB = str(Path(__file__).parent / 'licitaciones.db')
 
 logger = logging.getLogger(__name__)
+
+_COL_RE = re.compile(r'^[a-z_][a-z0-9_]*$')
+
+
+def _validate_col(name: str) -> str:
+    """Valida que un nombre de columna solo contenga caracteres seguros."""
+    if not _COL_RE.match(name):
+        raise ValueError(f"Nombre de columna no permitido: {name!r}")
+    return name
 
 
 @contextmanager
@@ -63,7 +73,7 @@ def migrar_bd(campos_licitacion):
         columnas_añadidas = []
         for columna in campos_licitacion:
             if columna not in columnas_existentes:
-                conn.execute(f"ALTER TABLE licitaciones ADD COLUMN {columna} TEXT")
+                conn.execute(f"ALTER TABLE licitaciones ADD COLUMN {_validate_col(columna)} TEXT")
                 columnas_añadidas.append(columna)
 
         if columnas_añadidas:
@@ -94,7 +104,7 @@ def actualizar_licitacion(codigo, campos_licitacion):
             a modificar.
     """
     with _db() as conn:
-        columnas = ', '.join([f"{col} = ?" for col in campos_licitacion.keys()])
+        columnas = ', '.join([f"{_validate_col(col)} = ?" for col in campos_licitacion.keys()])
         valores = list(campos_licitacion.values()) + [codigo]
         conn.execute(f"UPDATE licitaciones SET {columnas} WHERE codigo = ?", valores)
 

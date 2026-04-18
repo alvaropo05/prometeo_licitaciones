@@ -191,17 +191,20 @@ def inicializar_esquema(conn):
     # 1. Normalizar NULL → '' para que el UNIQUE funcione en adelante.
     # 2. Eliminar filas duplicadas conservando solo la de menor id.
     # -----------------------------------------------------------------------
-    # Primero eliminar duplicados (considerando NULL como equivalente a ''),
-    # luego normalizar NULL → '' para que el UNIQUE funcione en adelante.
-    cursor.execute("""
-        DELETE FROM comunicaciones
-        WHERE id NOT IN (
-            SELECT MIN(id)
-            FROM comunicaciones
-            GROUP BY codigo_licitacion, publica, COALESCE(observaciones, '')
-        )
-    """)
-    cursor.execute("UPDATE comunicaciones SET observaciones = '' WHERE observaciones IS NULL")
+    # Solo ejecutar si aún quedan NULLs (migración ya aplicada en arranques anteriores).
+    null_count = cursor.execute(
+        "SELECT COUNT(*) FROM comunicaciones WHERE observaciones IS NULL"
+    ).fetchone()[0]
+    if null_count > 0:
+        cursor.execute("""
+            DELETE FROM comunicaciones
+            WHERE id NOT IN (
+                SELECT MIN(id)
+                FROM comunicaciones
+                GROUP BY codigo_licitacion, publica, COALESCE(observaciones, '')
+            )
+        """)
+        cursor.execute("UPDATE comunicaciones SET observaciones = '' WHERE observaciones IS NULL")
 
     # -----------------------------------------------------------------------
     # Tabla: logs

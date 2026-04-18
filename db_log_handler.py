@@ -31,6 +31,15 @@ class DBLogHandler(logging.Handler):
         self._conn.isolation_level = None  # autocommit: cada INSERT se cierra inmediatamente
         self._conn.execute("PRAGMA journal_mode=WAL")
 
+    def _reconnect(self) -> None:
+        try:
+            self._conn.close()
+        except Exception:
+            pass
+        self._conn = sqlite3.connect(str(self._db), check_same_thread=False)
+        self._conn.isolation_level = None
+        self._conn.execute("PRAGMA journal_mode=WAL")
+
     def emit(self, record: logging.LogRecord) -> None:
         try:
             ts = datetime.fromtimestamp(record.created, tz=timezone.utc).strftime(
@@ -41,13 +50,23 @@ class DBLogHandler(logging.Handler):
             cpv = getattr(record, "cpv", None)
             msg = record.getMessage()
             with self._lock:
-                self._conn.execute(
-                    """
-                    INSERT INTO logs (timestamp, nivel, modulo, mensaje, nombre_fichero, filas, cpv)
-                    VALUES (?, ?, ?, ?, ?, ?, ?)
-                    """,
-                    (ts, record.levelname, record.name, msg, nombre_fichero, filas, cpv),
-                )
+                try:
+                    self._conn.execute(
+                        """
+                        INSERT INTO logs (timestamp, nivel, modulo, mensaje, nombre_fichero, filas, cpv)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (ts, record.levelname, record.name, msg, nombre_fichero, filas, cpv),
+                    )
+                except sqlite3.DatabaseError:
+                    self._reconnect()
+                    self._conn.execute(
+                        """
+                        INSERT INTO logs (timestamp, nivel, modulo, mensaje, nombre_fichero, filas, cpv)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (ts, record.levelname, record.name, msg, nombre_fichero, filas, cpv),
+                    )
         except Exception:
             self.handleError(record)
 

@@ -24,6 +24,8 @@ from db import (licitacion_existe, actualizar_licitacion, insertar_licitacion,
 
 logger = logging.getLogger(__name__)
 
+_bd_inicializada = False
+
 CAMPOS_FECHA = {'fecha', 'fmodif', 'f_publi', 'f_limite', 'f_aper'}
 CAMPOS_BOOL  = {'modificada', 'ampliada'}
 CAMPOS_FLOAT = {'imp_euros'}
@@ -210,9 +212,12 @@ def procesar_xml(ruta):
         logger.warning("XML sin elementos, ignorando %s.", ruta)
         return
 
-    # --- Migración de la BD ---
-    inicializar_bd()
-    migrar_bd(_COLUMNAS_LICITACION)
+    # --- Migración de la BD (solo una vez por proceso) ---
+    global _bd_inicializada
+    if not _bd_inicializada:
+        inicializar_bd()
+        migrar_bd(_COLUMNAS_LICITACION)
+        _bd_inicializada = True
 
     insertadas = 0
     actualizadas = 0
@@ -278,7 +283,16 @@ def procesar_xml(ruta):
         # Clasificar el tipo de comunicación antes de persistirla
         tipo = clasificar_comunicacion(campos_licitacion, campos_comunicacion)
 
-        datos_comunicacion = (codigo, tipo, *campos_comunicacion.values())
+        datos_comunicacion = (
+            codigo,
+            tipo,
+            campos_comunicacion['publica'],
+            campos_comunicacion['limite'],
+            campos_comunicacion['apertura'],
+            campos_comunicacion['observa'],
+            campos_comunicacion['info'],
+            campos_comunicacion['info_pres'],
+        )
 
         # Insertar o actualizar la licitación
         try:
