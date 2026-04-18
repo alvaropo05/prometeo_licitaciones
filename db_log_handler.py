@@ -14,7 +14,7 @@ Soporta campos extra en el LogRecord: nombre_fichero, filas, cpv.
 import logging
 import sqlite3
 import threading
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 _DB = Path(__file__).parent / "licitaciones.db"
@@ -42,9 +42,7 @@ class DBLogHandler(logging.Handler):
 
     def emit(self, record: logging.LogRecord) -> None:
         try:
-            ts = datetime.fromtimestamp(record.created, tz=timezone.utc).strftime(
-                "%Y-%m-%d %H:%M:%S"
-            )
+            ts = datetime.fromtimestamp(record.created).strftime("%Y-%m-%d %H:%M:%S")
             nombre_fichero = getattr(record, "nombre_fichero", None)
             filas = getattr(record, "filas", None)
             cpv = getattr(record, "cpv", None)
