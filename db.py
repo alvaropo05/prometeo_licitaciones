@@ -137,15 +137,21 @@ def insertar_comunicacion(datos_comunicacion):
     Usa INSERT OR IGNORE para evitar duplicados: una comunicación se considera
     duplicada si coinciden codigo_licitacion, publica y observaciones.
 
+    NOTA: observaciones NULL se normaliza a '' porque SQLite trata NULL != NULL
+    en restricciones UNIQUE, lo que haría fallar la deduplicación.
+
     Args:
         datos_comunicacion (tuple): Tupla con los valores en el orden:
             (codigo_licitacion, tipo_comunicacion, publica, limite, apertura,
              observaciones, info, info_presentar).
     """
+    # Índice 5 = observaciones; normalizar None → '' para que UNIQUE funcione
+    datos = list(datos_comunicacion)
+    datos[5] = datos[5] if datos[5] is not None else ''
     with _db() as conn:
         conn.execute("""
             INSERT OR IGNORE INTO comunicaciones (
                 codigo_licitacion, tipo_comunicacion, publica, limite, apertura,
                 observaciones, info, info_presentar
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-        """, datos_comunicacion)
+        """, datos)

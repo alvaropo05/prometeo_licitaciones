@@ -185,6 +185,25 @@ def inicializar_esquema(conn):
         cursor.execute("ALTER TABLE comunicaciones ADD COLUMN tipo_comunicacion TEXT")
 
     # -----------------------------------------------------------------------
+    # Migración: limpiar duplicados en comunicaciones causados por NULL en
+    # observaciones (SQLite trata NULL != NULL en UNIQUE, por lo que
+    # INSERT OR IGNORE no evitaba duplicados cuando observaciones era NULL).
+    # 1. Normalizar NULL → '' para que el UNIQUE funcione en adelante.
+    # 2. Eliminar filas duplicadas conservando solo la de menor id.
+    # -----------------------------------------------------------------------
+    # Primero eliminar duplicados (considerando NULL como equivalente a ''),
+    # luego normalizar NULL → '' para que el UNIQUE funcione en adelante.
+    cursor.execute("""
+        DELETE FROM comunicaciones
+        WHERE id NOT IN (
+            SELECT MIN(id)
+            FROM comunicaciones
+            GROUP BY codigo_licitacion, publica, COALESCE(observaciones, '')
+        )
+    """)
+    cursor.execute("UPDATE comunicaciones SET observaciones = '' WHERE observaciones IS NULL")
+
+    # -----------------------------------------------------------------------
     # Tabla: logs
     # -----------------------------------------------------------------------
     # Registro centralizado de actividad de la aplicación visible en la UI.
