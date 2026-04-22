@@ -2,9 +2,10 @@ import { NavLink } from 'react-router-dom'
 
 /** Entradas de navegación del sidebar. */
 const links = [
-  { to: '/dashboard', label: 'Dashboard' },
+  { to: '/dashboard',    label: 'Dashboard'    },
   { to: '/licitaciones', label: 'Licitaciones' },
-  { to: '/logs', label: 'Logs' },
+  { to: '/tablero',      label: 'Tablero'      },
+  { to: '/logs',         label: 'Logs'         },
 ]
 
 /**
