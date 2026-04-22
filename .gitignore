@@ -10,6 +10,8 @@ pyvenv.cfg
 
 # Base de datos y logs generados en ejecución
 *.db
+*.db-shm
+*.db-wal
 prometeo.log
 
 # Carpeta de XMLs descargados y registro de procesados
