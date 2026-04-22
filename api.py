@@ -85,7 +85,7 @@ app = FastAPI(title="Prometeo API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=FRONTEND_ORIGINS,
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["Content-Type", "Authorization", "Accept"],
 )
 
@@ -109,6 +109,7 @@ class LicitacionListItem(BaseModel):
     modificada: str | None = None
     ampliada: str | None = None
     enlace: str | None = None
+    estado: str = 'recibida'
 
 
 class LicitacionDetail(LicitacionListItem):
@@ -148,6 +149,15 @@ class LicitacionesResponse(BaseModel):
     items: list[LicitacionListItem]
 
 
+class KanbanResponse(BaseModel):
+    """Licitaciones agrupadas por estado para el tablero Kanban."""
+    recibida: list[LicitacionListItem] = []
+    en_analisis: list[LicitacionListItem] = []
+    en_preparacion: list[LicitacionListItem] = []
+    presentada: list[LicitacionListItem] = []
+    cancelada: list[LicitacionListItem] = []
+
+
 class DashboardStats(BaseModel):
     """Estadísticas agregadas para el panel de control."""
     total_licitaciones: int
@@ -165,6 +175,24 @@ class SyncStatus(BaseModel):
     """Resultado de la sincronización de correo."""
     status: Literal["ok", "sin_correos", "bloqueado", "error"]
     message: str = ""
+
+
+ESTADOS_VALIDOS = frozenset({
+    'recibida', 'en_analisis', 'en_preparacion', 'presentada', 'cancelada'
+})
+
+TRANSICIONES_VALIDAS: dict[str, frozenset[str]] = {
+    'recibida':       frozenset({'en_analisis', 'cancelada'}),
+    'en_analisis':    frozenset({'en_preparacion', 'cancelada'}),
+    'en_preparacion': frozenset({'presentada', 'cancelada'}),
+    'presentada':     frozenset({'cancelada'}),
+    'cancelada':      frozenset(),
+}
+
+
+class EstadoUpdate(BaseModel):
+    """Body del PATCH /api/licitaciones/{codigo}/estado."""
+    estado: str
 
 
 class LogEntry(BaseModel):
@@ -332,7 +360,7 @@ def list_licitaciones(
         rows = conn.execute(
             f"""
             SELECT codigo, expediente, descrip, contrato, organismo, imp_euros,
-                   area, f_publi, f_limite, f_aper, modificada, ampliada, enlace
+                   area, f_publi, f_limite, f_aper, modificada, ampliada, enlace, estado
             FROM licitaciones {where}
             {order_clause}
             LIMIT ? OFFSET ?
@@ -356,6 +384,56 @@ def get_comunicaciones(codigo: str = FPath(...)):
             (codigo,),
         ).fetchall()
     return [Comunicacion(**dict(r)) for r in rows]
+
+
+@app.get("/api/licitaciones/kanban", response_model=KanbanResponse)
+def get_kanban():
+    """Devuelve todas las licitaciones agrupadas por estado para el tablero Kanban."""
+    with _conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT codigo, expediente, descrip, contrato, organismo, imp_euros,
+                   area, f_publi, f_limite, f_aper, modificada, ampliada, enlace, estado
+            FROM licitaciones
+            ORDER BY f_publi DESC NULLS LAST
+            """
+        ).fetchall()
+    grupos: dict[str, list] = {
+        'recibida': [], 'en_analisis': [], 'en_preparacion': [],
+        'presentada': [], 'cancelada': [],
+    }
+    for row in rows:
+        item = LicitacionListItem(**_row_to_dict(row))
+        grupos.get(item.estado, grupos['recibida']).append(item)
+    return KanbanResponse(**grupos)
+
+
+@app.patch("/api/licitaciones/{codigo}/estado")
+def patch_estado(body: EstadoUpdate, codigo: str = FPath(...)):
+    """Actualiza el estado de una licitación validando que la transición sea legal."""
+    nuevo = body.estado
+    if nuevo not in ESTADOS_VALIDOS:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Estado '{nuevo}' no válido. Opciones: {sorted(ESTADOS_VALIDOS)}",
+        )
+    with _conn() as conn:
+        row = conn.execute(
+            "SELECT estado FROM licitaciones WHERE codigo = ?", (codigo,)
+        ).fetchone()
+        if row is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Licitación no encontrada")
+        actual = row["estado"] or "recibida"
+        if nuevo not in TRANSICIONES_VALIDAS.get(actual, frozenset()):
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                detail=f"Transición '{actual}' → '{nuevo}' no permitida",
+            )
+        conn.execute(
+            "UPDATE licitaciones SET estado = ? WHERE codigo = ?", (nuevo, codigo)
+        )
+        conn.commit()
+    return {"estado": nuevo}
 
 
 @app.get("/api/licitaciones/{codigo}", response_model=LicitacionDetail)
