@@ -2,6 +2,11 @@ import { useNavigate } from 'react-router-dom'
 import type { Licitacion } from '../../types'
 import { formatDate, formatEuros } from '../../utils/format'
 
+/**
+ * Mapa de transiciones lineales del flujo Kanban.
+ * `null` en "presentada" indica que es el estado final (no hay botón de avanzar).
+ * "cancelada" permite reactivar la licitación volviendo al inicio del flujo.
+ */
 const SIGUIENTE_ESTADO: Record<string, { estado: string; label: string } | null> = {
   recibida:       { estado: 'en_analisis',    label: '→ En análisis' },
   en_analisis:    { estado: 'en_preparacion', label: '→ En preparación' },
@@ -12,13 +17,23 @@ const SIGUIENTE_ESTADO: Record<string, { estado: string; label: string } | null>
 
 interface Props {
   licitacion: Licitacion
+  /** Callback que lanza el PATCH al backend para cambiar el estado de la licitación. */
   onMover: (codigo: string, estado: string) => void
 }
 
+/**
+ * @component KanbanCard
+ * Tarjeta individual de una licitación dentro del tablero Kanban.
+ *
+ * Al hacer clic en el cuerpo de la tarjeta navega al detalle de la licitación.
+ * Los botones de acción usan `stopPropagation` para que el clic no burbujee
+ * hacia el manejador de navegación del contenedor.
+ */
 export default function KanbanCard({ licitacion: lic, onMover }: Props) {
   const navigate = useNavigate()
   const siguiente = SIGUIENTE_ESTADO[lic.estado]
   const puedeAvanzar = siguiente !== null
+  // Las licitaciones canceladas no muestran el botón de cancelar (ya lo están)
   const puedeCancelar = lic.estado !== 'cancelada'
 
   function handleCardClick() {

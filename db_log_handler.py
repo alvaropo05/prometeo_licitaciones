@@ -40,6 +40,11 @@ class DBLogHandler(logging.Handler):
         self._conn.isolation_level = None
         self._conn.execute("PRAGMA journal_mode=WAL")
 
+    _INSERT_SQL = """
+        INSERT INTO logs (timestamp, nivel, modulo, mensaje, nombre_fichero, filas, cpv)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+    """
+
     def emit(self, record: logging.LogRecord) -> None:
         try:
             ts = datetime.fromtimestamp(record.created).strftime("%Y-%m-%d %H:%M:%S")
@@ -47,24 +52,13 @@ class DBLogHandler(logging.Handler):
             filas = getattr(record, "filas", None)
             cpv = getattr(record, "cpv", None)
             msg = record.getMessage()
+            params = (ts, record.levelname, record.name, msg, nombre_fichero, filas, cpv)
             with self._lock:
                 try:
-                    self._conn.execute(
-                        """
-                        INSERT INTO logs (timestamp, nivel, modulo, mensaje, nombre_fichero, filas, cpv)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)
-                        """,
-                        (ts, record.levelname, record.name, msg, nombre_fichero, filas, cpv),
-                    )
+                    self._conn.execute(self._INSERT_SQL, params)
                 except sqlite3.DatabaseError:
                     self._reconnect()
-                    self._conn.execute(
-                        """
-                        INSERT INTO logs (timestamp, nivel, modulo, mensaje, nombre_fichero, filas, cpv)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)
-                        """,
-                        (ts, record.levelname, record.name, msg, nombre_fichero, filas, cpv),
-                    )
+                    self._conn.execute(self._INSERT_SQL, params)
         except Exception:
             self.handleError(record)
 

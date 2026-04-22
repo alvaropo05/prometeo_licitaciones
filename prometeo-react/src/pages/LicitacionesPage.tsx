@@ -51,7 +51,7 @@ export default function LicitacionesPage() {
       />
 
       {isLoading && <Spinner />}
-      {isError && <ErrorMessage message="Error al cargar las licitaciones. Asegurate de que el servidor API esta corriendo." />}
+      {isError && <ErrorMessage message="Error al cargar las licitaciones. Asegúrate de que el servidor API está corriendo." />}
 
       {data && (
         <>

@@ -516,11 +516,9 @@ async def _run_sync_background() -> None:
         loop = asyncio.get_running_loop()
         try:
             hay_nuevos = await loop.run_in_executor(_sync_executor, leer_correo_gmail.main)
-            _last_sync = SyncStatus(
-                status="ok",
-                message="Sincronización completada" if hay_nuevos else "Sin correos nuevos",
-            )
-            if not hay_nuevos:
+            if hay_nuevos:
+                _last_sync = SyncStatus(status="ok", message="Sincronización completada")
+            else:
                 _last_sync = SyncStatus(status="sin_correos", message="Sin correos nuevos")
         except Exception as exc:
             logger.error("Error en sync_correo: %s", exc)

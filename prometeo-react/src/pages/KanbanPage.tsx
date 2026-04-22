@@ -3,6 +3,19 @@ import KanbanColumn from '../components/kanban/KanbanColumn'
 import Spinner from '../components/ui/Spinner'
 import ErrorMessage from '../components/ui/ErrorMessage'
 
+/**
+ * @page KanbanPage
+ * Tablero Kanban para gestionar el ciclo de vida de las licitaciones.
+ *
+ * Cada columna representa un estado del flujo: recibida → en análisis →
+ * en preparación → presentada. Las licitaciones canceladas tienen su propia
+ * columna y pueden reactivarse volviendo a "recibida".
+ *
+ * Los cambios de estado se envían al backend vía PATCH y se reflejan
+ * inmediatamente en la UI gracias al optimistic update de `useKanban`.
+ */
+
+/** Definición de las columnas del tablero: clave de estado, título visible y color de cabecera. */
 const COLUMNAS = [
   { key: 'recibida'       as const, titulo: 'Recibidas',      colorClase: 'bg-gray-500'   },
   { key: 'en_analisis'    as const, titulo: 'En análisis',    colorClase: 'bg-blue-600'   },

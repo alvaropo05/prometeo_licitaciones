@@ -3,8 +3,19 @@ import { useLogs } from '../hooks/useLogs'
 import Spinner from '../components/ui/Spinner'
 import ErrorMessage from '../components/ui/ErrorMessage'
 
+/**
+ * @page LogsPage
+ * Visor de logs del sistema con filtro por nivel de severidad.
+ *
+ * Los logs proceden del handler `DBLogHandler` del backend, que persiste
+ * cada evento de la sincronización de correo y procesado de XMLs en SQLite.
+ * La tabla se refresca automáticamente cada 10 s (controlado en `useLogs`).
+ */
+
+/** Niveles de severidad disponibles para filtrar. */
 const NIVELES = ['INFO', 'WARNING', 'ERROR']
 
+/** Clases de color por nivel para las etiquetas de la tabla. */
 const nivelStyle: Record<string, string> = {
   INFO: 'bg-blue-100 text-blue-700',
   WARNING: 'bg-yellow-100 text-yellow-700',

@@ -104,7 +104,10 @@ def descargar_xml(mail):
                 if not contenido:
                     payload = parte.get_payload()
                     if isinstance(payload, str):
-                        contenido = base64.b64decode(payload)
+                        try:
+                            contenido = base64.b64decode(payload)
+                        except Exception:
+                            logger.warning("No se pudo decodificar base64 del adjunto: %s", nombre)
 
                 if contenido:
                     os.makedirs('entrada', exist_ok=True)

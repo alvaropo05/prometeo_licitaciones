@@ -2,12 +2,22 @@ import type { Licitacion } from '../../types'
 import KanbanCard from './KanbanCard'
 
 interface Props {
+  /** Nombre visible de la columna (ej. "En análisis"). */
   titulo: string
+  /** Clase de Tailwind para el color de fondo de la cabecera (ej. "bg-blue-600"). */
   colorClase: string
   licitaciones: Licitacion[]
+  /** Propagado a cada KanbanCard para lanzar cambios de estado. */
   onMover: (codigo: string, estado: string) => void
 }
 
+/**
+ * @component KanbanColumn
+ * Columna del tablero Kanban. Muestra su cabecera coloreada con el conteo
+ * de tarjetas y una lista vertical con scroll independiente de KanbanCards.
+ * La altura máxima se fija a `calc(100vh - 160px)` para que todas las columnas
+ * quepan en pantalla sin empujar el layout fuera del viewport.
+ */
 export default function KanbanColumn({ titulo, colorClase, licitaciones, onMover }: Props) {
   return (
     <div className="flex w-72 shrink-0 flex-col rounded-xl border border-gray-200 bg-gray-50">
