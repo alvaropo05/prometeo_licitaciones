@@ -31,6 +31,8 @@ export interface Licitacion {
   ampliada: string | null
   /** URL al anuncio oficial en el portal de contratación. */
   enlace: string | null
+  /** Estado en el tablero Kanban. */
+  estado: string
 
   // ── Campos solo disponibles en el endpoint de detalle ──────────────────────
   /** Tema o materia de la licitación (detalle). */
@@ -136,6 +138,18 @@ export interface LogEntry {
   nombre_fichero: string | null
   filas: number | null
   cpv: string | null
+}
+
+/**
+ * Respuesta del endpoint GET /licitaciones/kanban.
+ * Licitaciones agrupadas por estado.
+ */
+export interface KanbanData {
+  recibida: Licitacion[]
+  en_analisis: Licitacion[]
+  en_preparacion: Licitacion[]
+  presentada: Licitacion[]
+  cancelada: Licitacion[]
 }
 
 /**

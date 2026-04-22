@@ -6,6 +6,7 @@ import type {
   DashboardStats,
   FiltrosState,
   LogEntry,
+  KanbanData,
 } from '../types'
 
 /**
@@ -124,5 +125,18 @@ export async function fetchLogs(nivel?: string, limit = 200): Promise<LogEntry[]
   const params: Record<string, unknown> = { limit }
   if (nivel) params.nivel = nivel
   const { data } = await api.get<LogEntry[]>('/logs', { params })
+  return data
+}
+
+export async function fetchKanban(): Promise<KanbanData> {
+  const { data } = await api.get<KanbanData>('/licitaciones/kanban')
+  return data
+}
+
+export async function patchEstado(codigo: string, estado: string): Promise<{ estado: string }> {
+  const { data } = await api.patch<{ estado: string }>(
+    `/licitaciones/${encodeURIComponent(codigo)}/estado`,
+    { estado }
+  )
   return data
 }
