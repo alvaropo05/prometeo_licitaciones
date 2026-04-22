@@ -22,3 +22,10 @@ secundarios(pruebas)/
 __pycache__/
 *.pyc
 .claude/
+
+# Logs de ejecución
+backend.log
+frontend.log
+
+# Configuración del editor
+.vscode/
