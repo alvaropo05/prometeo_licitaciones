@@ -230,6 +230,21 @@ def inicializar_esquema(conn):
         CREATE INDEX IF NOT EXISTS idx_logs_nivel ON logs (nivel)
     """)
 
+    # -----------------------------------------------------------------------
+    # Migración: columna estado para el tablero Kanban
+    # -----------------------------------------------------------------------
+    try:
+        cursor.execute(
+            "ALTER TABLE licitaciones ADD COLUMN estado TEXT NOT NULL DEFAULT 'recibida'"
+        )
+    except sqlite3.OperationalError:
+        pass  # columna ya existe
+
+    cursor.execute("""
+        CREATE INDEX IF NOT EXISTS idx_licitaciones_estado
+        ON licitaciones (estado)
+    """)
+
     conn.commit()
 
 
