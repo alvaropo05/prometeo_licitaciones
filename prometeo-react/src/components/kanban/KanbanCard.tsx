@@ -7,7 +7,7 @@ const SIGUIENTE_ESTADO: Record<string, { estado: string; label: string } | null>
   en_analisis:    { estado: 'en_preparacion', label: '→ En preparación' },
   en_preparacion: { estado: 'presentada',     label: '→ Presentada' },
   presentada:     null,
-  cancelada:      null,
+  cancelada:      { estado: 'recibida', label: '↩ Volver a Recibidas' },
 }
 
 interface Props {
@@ -58,7 +58,7 @@ export default function KanbanCard({ licitacion: lic, onMover }: Props) {
           {puedeAvanzar && (
             <button
               onClick={handleAvanzar}
-              className="flex-1 rounded bg-indigo-600 px-2 py-1 text-xs font-medium text-white hover:bg-indigo-700"
+              className={`flex-1 rounded px-2 py-1 text-xs font-medium text-white ${lic.estado === 'cancelada' ? 'bg-gray-500 hover:bg-gray-600' : 'bg-indigo-600 hover:bg-indigo-700'}`}
             >
               {siguiente!.label}
             </button>

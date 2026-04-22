@@ -186,7 +186,7 @@ TRANSICIONES_VALIDAS: dict[str, frozenset[str]] = {
     'en_analisis':    frozenset({'en_preparacion', 'cancelada'}),
     'en_preparacion': frozenset({'presentada', 'cancelada'}),
     'presentada':     frozenset({'cancelada'}),
-    'cancelada':      frozenset(),
+    'cancelada':      frozenset({'recibida'}),
 }
 
 
