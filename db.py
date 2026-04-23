@@ -43,6 +43,21 @@ def _db():
         conn.close()
 
 
+@contextmanager
+def open_conn(path: str | None = None):
+    """Context manager para consultas con acceso por nombre de columna.
+
+    Usa row_factory=sqlite3.Row. No hace commit automático; el llamador
+    es responsable de hacer conn.commit() si escribe datos.
+    """
+    conn = sqlite3.connect(path or DB)
+    conn.row_factory = sqlite3.Row
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
 def conectar():
     """Abre y devuelve una conexión a la base de datos SQLite."""
     return sqlite3.connect(DB)

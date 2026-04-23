@@ -9,7 +9,7 @@ import logging
 import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import asynccontextmanager, contextmanager
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
@@ -18,6 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from base_datos import inicializar_esquema
+from db import open_conn
 from db_log_handler import DBLogHandler
 import leer_correo_gmail
 from utils import float_or_none
@@ -212,16 +213,6 @@ class LogEntry(BaseModel):
 # Utilidades internas
 # ---------------------------------------------------------------------------
 
-@contextmanager
-def _conn():
-    """Context manager que abre una conexión SQLite y la cierra al salir."""
-    conn = sqlite3.connect(DB)
-    conn.row_factory = sqlite3.Row
-    try:
-        yield conn
-    finally:
-        conn.close()
-
 
 
 def _row_to_dict(row: sqlite3.Row) -> dict:
@@ -263,7 +254,7 @@ def _query_distinct(col: str) -> list[str]:
     now = time.monotonic()
     cached = _DISTINCT_CACHE.get(col)
     if cached is None or now - cached[1] > _DISTINCT_TTL:
-        with _conn() as conn:
+        with open_conn() as conn:
             rows = conn.execute(
                 f"SELECT DISTINCT {col} FROM licitaciones WHERE {col} IS NOT NULL ORDER BY {col}"
             ).fetchall()
@@ -336,7 +327,7 @@ def list_licitaciones(
     where, params = _build_where(q, area, contrato, solo_activas)
     order_clause = _build_order(sort_by, order)
     offset = (page - 1) * page_size
-    with _conn() as conn:
+    with open_conn() as conn:
         total = conn.execute(
             f"SELECT COUNT(*) FROM licitaciones {where}", params
         ).fetchone()[0]
@@ -361,7 +352,7 @@ def list_licitaciones(
 @app.get("/api/licitaciones/{codigo}/comunicaciones", response_model=list[Comunicacion])
 def get_comunicaciones(codigo: str = FPath(...)):
     """Devuelve todas las comunicaciones de una licitación ordenadas por fecha descendente."""
-    with _conn() as conn:
+    with open_conn() as conn:
         rows = conn.execute(
             "SELECT * FROM comunicaciones WHERE codigo_licitacion = ? ORDER BY publica DESC",
             (codigo,),
@@ -372,7 +363,7 @@ def get_comunicaciones(codigo: str = FPath(...)):
 @app.get("/api/licitaciones/kanban", response_model=KanbanResponse)
 def get_kanban():
     """Devuelve todas las licitaciones agrupadas por estado para el tablero Kanban."""
-    with _conn() as conn:
+    with open_conn() as conn:
         rows = conn.execute(
             """
             SELECT codigo, expediente, descrip, contrato, organismo, imp_euros,
@@ -400,7 +391,7 @@ def patch_estado(body: EstadoUpdate, codigo: str = FPath(...)):
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail=f"Estado '{nuevo}' no válido. Opciones: {sorted(ESTADOS_VALIDOS)}",
         )
-    with _conn() as conn:
+    with open_conn() as conn:
         row = conn.execute(
             "SELECT estado FROM licitaciones WHERE codigo = ?", (codigo,)
         ).fetchone()
@@ -422,7 +413,7 @@ def patch_estado(body: EstadoUpdate, codigo: str = FPath(...)):
 @app.get("/api/licitaciones/{codigo}", response_model=LicitacionDetail)
 def get_licitacion(codigo: str = FPath(...)):
     """Devuelve el detalle completo de una licitación por su código."""
-    with _conn() as conn:
+    with open_conn() as conn:
         row = conn.execute(
             "SELECT * FROM licitaciones WHERE codigo = ?", (codigo,)
         ).fetchone()
@@ -437,7 +428,7 @@ def get_licitacion(codigo: str = FPath(...)):
 @app.get("/api/dashboard/stats", response_model=DashboardStats)
 def dashboard_stats():
     """Calcula y devuelve las estadísticas agregadas del panel de control."""
-    with _conn() as conn:
+    with open_conn() as conn:
         stats = conn.execute("""
             SELECT
                 COUNT(*) as total,
@@ -477,7 +468,7 @@ def get_logs(
     limit: int = Query(200, ge=1, le=1000),
 ):
     """Devuelve las entradas del log de actividad ordenadas por fecha descendente."""
-    with _conn() as conn:
+    with open_conn() as conn:
         if nivel:
             rows = conn.execute(
                 "SELECT * FROM logs WHERE nivel = ? ORDER BY timestamp DESC LIMIT ?",
