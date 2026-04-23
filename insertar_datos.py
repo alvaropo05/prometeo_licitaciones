@@ -21,6 +21,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime
 from db import (licitacion_existe, actualizar_licitacion, insertar_licitacion,
                 insertar_comunicacion, migrar_bd, inicializar_bd)
+from utils import float_or_none
 
 logger = logging.getLogger(__name__)
 
@@ -44,15 +45,6 @@ _FORMATOS_FECHA = [
 ]
 
 
-def _corregir_float(valor):
-    """Intenta convertir un string a float (1.234,56)."""
-    # Formato español: punto como miles, coma como decimal → "1.234,56"
-    if ',' in valor and '.' in valor:
-        valor = valor.replace('.', '').replace(',', '.')
-    # Solo coma decimal → "1234,56"
-    elif ',' in valor:
-        valor = valor.replace(',', '.')
-    return float(valor)
 
 
 def _corregir_fecha(valor):
@@ -93,11 +85,10 @@ def normalizar_campos(codigo, bloque, campos):
             continue
 
         if nombre in CAMPOS_FLOAT:
-            try:
-                valor = _corregir_float(valor)
-            except ValueError:
+            converted = float_or_none(valor)
+            if converted is None:
                 logger.warning("[NORM] %s: '%s' no es numérico (%r), se guarda None", codigo, nombre, valor)
-                valor = None
+            valor = converted
 
         elif nombre in CAMPOS_BOOL:
             valor = 1 if valor.lower() == 'true' else 0

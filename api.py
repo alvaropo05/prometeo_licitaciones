@@ -20,6 +20,7 @@ from pydantic import BaseModel
 from base_datos import inicializar_esquema
 from db_log_handler import DBLogHandler
 import leer_correo_gmail
+from utils import float_or_none
 
 # ---------------------------------------------------------------------------
 # Configuración
@@ -222,30 +223,12 @@ def _conn():
         conn.close()
 
 
-def _float_or_none(value) -> float | None:
-    """Convierte un valor a float manejando el formato numérico español.
-
-    Ejemplos:
-        "1.234,56"  → 1234.56   (punto como separador de miles, coma decimal)
-        None        → None
-        "abc"       → None      (valor no parseable)
-    """
-    if value is None:
-        return None
-    if isinstance(value, (int, float)):
-        return float(value)
-    try:
-        clean = str(value).replace(".", "").replace(",", ".")
-        return float(clean)
-    except (ValueError, TypeError):
-        return None
-
 
 def _row_to_dict(row: sqlite3.Row) -> dict:
     """Convierte una fila SQLite en un dict listo para Pydantic."""
     d = dict(row)
     if "imp_euros" in d:
-        d["imp_euros"] = _float_or_none(d["imp_euros"])
+        d["imp_euros"] = float_or_none(d["imp_euros"])
     for col in ("modificada", "ampliada"):
         if col in d and isinstance(d[col], int):
             d[col] = str(d[col])
