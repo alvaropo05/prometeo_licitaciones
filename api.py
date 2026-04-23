@@ -247,6 +247,12 @@ _DISTINCT_TTL = 300.0  # seconds; refreshes after new XML imports
 
 _DISTINCT_COLS = frozenset({"area", "contrato"})
 
+# Columnas devueltas en el listado y en el kanban (no incluye campos de detalle).
+_LIST_COLS = """
+    codigo, expediente, descrip, contrato, organismo, imp_euros,
+    area, f_publi, f_limite, f_aper, modificada, ampliada, enlace, estado
+"""
+
 
 def _query_distinct(col: str) -> list[str]:
     if col not in _DISTINCT_COLS:
@@ -332,13 +338,7 @@ def list_licitaciones(
             f"SELECT COUNT(*) FROM licitaciones {where}", params
         ).fetchone()[0]
         rows = conn.execute(
-            f"""
-            SELECT codigo, expediente, descrip, contrato, organismo, imp_euros,
-                   area, f_publi, f_limite, f_aper, modificada, ampliada, enlace, estado
-            FROM licitaciones {where}
-            {order_clause}
-            LIMIT ? OFFSET ?
-            """,
+            f"SELECT {_LIST_COLS} FROM licitaciones {where} {order_clause} LIMIT ? OFFSET ?",
             params + [page_size, offset],
         ).fetchall()
     return LicitacionesResponse(
@@ -365,12 +365,7 @@ def get_kanban():
     """Devuelve todas las licitaciones agrupadas por estado para el tablero Kanban."""
     with open_conn() as conn:
         rows = conn.execute(
-            """
-            SELECT codigo, expediente, descrip, contrato, organismo, imp_euros,
-                   area, f_publi, f_limite, f_aper, modificada, ampliada, enlace, estado
-            FROM licitaciones
-            ORDER BY f_publi DESC NULLS LAST
-            """
+            f"SELECT {_LIST_COLS} FROM licitaciones ORDER BY f_publi DESC NULLS LAST"
         ).fetchall()
     grupos: dict[str, list] = {
         'recibida': [], 'en_analisis': [], 'en_preparacion': [],
