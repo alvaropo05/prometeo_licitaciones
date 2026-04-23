@@ -22,6 +22,22 @@ interface LicitacionesTableProps {
   onSortChange: (col: string, order: 'asc' | 'desc') => void
 }
 
+const ESTADO_STYLES: Record<string, string> = {
+  recibida:       'bg-gray-100 text-gray-600',
+  en_analisis:    'bg-blue-100 text-blue-700',
+  en_preparacion: 'bg-orange-100 text-orange-700',
+  presentada:     'bg-green-100 text-green-700',
+  cancelada:      'bg-red-100 text-red-600',
+}
+
+const ESTADO_LABELS: Record<string, string> = {
+  recibida:       'Recibida',
+  en_analisis:    'En análisis',
+  en_preparacion: 'En preparación',
+  presentada:     'Presentada',
+  cancelada:      'Cancelada',
+}
+
 /**
  * Comprueba si una licitación ha superado su fecha límite de presentación.
  */
@@ -100,6 +116,7 @@ export default function LicitacionesTable({
               <SortTh col="imp_euros" label="Importe" align="right" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
               <SortTh col="f_limite" label="F. Limite" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
               <th className="px-4 py-3 text-left">Area</th>
+              <th className="px-4 py-3 text-left">Estado</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
@@ -133,6 +150,11 @@ export default function LicitacionesTable({
                 <td className="px-4 py-3 whitespace-nowrap">{formatDate(item.f_limite)}</td>
                 <td className="max-w-[160px] px-4 py-3 text-xs text-gray-500">
                   {item.area ? truncate(item.area, 40) : '—'}
+                </td>
+                <td className="px-4 py-3">
+                  <span className={`rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap ${ESTADO_STYLES[item.estado] ?? 'bg-gray-100 text-gray-600'}`}>
+                    {ESTADO_LABELS[item.estado] ?? item.estado}
+                  </span>
                 </td>
               </tr>
             ))}
