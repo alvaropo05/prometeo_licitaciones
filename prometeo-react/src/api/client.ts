@@ -39,6 +39,7 @@ export async function fetchLicitaciones(filtros: FiltrosState): Promise<Licitaci
   if (filtros.area) params.area = filtros.area
   if (filtros.contrato) params.contrato = filtros.contrato
   if (filtros.solo_activas) params.solo_activas = true
+  if (filtros.estado) params.estado = filtros.estado
   params.sort_by = filtros.sort_by
   params.order = filtros.order
 

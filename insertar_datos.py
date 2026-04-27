@@ -164,7 +164,7 @@ def clasificar_comunicacion(campos_licitacion, campos_comunicacion):
 
     return 'Licitación'
 
-
+#radon y pylint 
 def procesar_xml(ruta):
     """
     Parsea un archivo XML de licitaciones y sincroniza su contenido con la BD.

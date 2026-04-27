@@ -4,7 +4,6 @@ import LicitacionesPage from './pages/LicitacionesPage'
 import DetallePage from './pages/DetallePage'
 import DashboardPage from './pages/DashboardPage'
 import LogsPage from './pages/LogsPage'
-import KanbanPage from './pages/KanbanPage'
 import { useSyncOrchestrator } from './hooks/useSyncOrchestrator'
 
 export default function App() {
@@ -13,12 +12,14 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Layout />}>
-        <Route index element={<Navigate to="/licitaciones" replace />} />
-        <Route path="licitaciones" element={<LicitacionesPage />} />
+        <Route index element={<Navigate to="/recibidas" replace />} />
+        <Route path="recibidas" element={<LicitacionesPage key="recibida" estado="recibida" />} />
+        <Route path="en-analisis" element={<LicitacionesPage key="en_analisis" estado="en_analisis" />} />
+        <Route path="en-preparacion" element={<LicitacionesPage key="en_preparacion" estado="en_preparacion" />} />
+        <Route path="canceladas" element={<LicitacionesPage key="cancelada" estado="cancelada" />} />
         <Route path="licitaciones/:codigo" element={<DetallePage />} />
         <Route path="dashboard" element={<DashboardPage />} />
         <Route path="logs" element={<LogsPage />} />
-        <Route path="tablero" element={<KanbanPage />} />
       </Route>
     </Routes>
   )

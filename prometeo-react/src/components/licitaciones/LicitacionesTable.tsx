@@ -2,24 +2,17 @@ import { useNavigate } from 'react-router-dom'
 import type { Licitacion } from '../../types'
 import { formatDate, formatEuros, truncate } from '../../utils/format'
 
-/** Props del componente LicitacionesTable. */
 interface LicitacionesTableProps {
-  /** Lista de licitaciones de la página actual. */
   items: Licitacion[]
-  /** Total de licitaciones que coinciden con los filtros (para la paginación). */
   total: number
-  /** Página actualmente visible (base 1). */
   page: number
-  /** Número de ítems por página (normalmente 50). */
   pageSize: number
-  /** Callback que se llama con la nueva página cuando el usuario pulsa Anterior/Siguiente. */
   onPageChange: (page: number) => void
-  /** Campo actualmente activo para la ordenación. */
   sortBy: string
-  /** Dirección de la ordenación actual. */
   sortOrder: 'asc' | 'desc'
-  /** Callback que se llama cuando el usuario hace clic en una cabecera sortable. */
   onSortChange: (col: string, order: 'asc' | 'desc') => void
+  onMoverEstado?: (codigo: string, estado: string) => void
+  pageEstado?: string
 }
 
 const ESTADO_STYLES: Record<string, string> = {
@@ -38,15 +31,29 @@ const ESTADO_LABELS: Record<string, string> = {
   cancelada:      'Cancelada',
 }
 
-/**
- * Comprueba si una licitación ha superado su fecha límite de presentación.
- */
+/** Botones de transición disponibles por estado actual. */
+const ACCIONES: Record<string, { label: string; estado: string; cls: string }[]> = {
+  recibida: [
+    { label: 'En análisis',    estado: 'en_analisis',    cls: 'bg-blue-100 text-blue-700 hover:bg-blue-200' },
+    { label: 'Cancelar',       estado: 'cancelada',      cls: 'bg-red-100 text-red-600 hover:bg-red-200'   },
+  ],
+  en_analisis: [
+    { label: 'En preparación', estado: 'en_preparacion', cls: 'bg-orange-100 text-orange-700 hover:bg-orange-200' },
+    { label: 'Cancelar',       estado: 'cancelada',      cls: 'bg-red-100 text-red-600 hover:bg-red-200'         },
+  ],
+  en_preparacion: [
+    { label: 'Cancelar',       estado: 'cancelada',      cls: 'bg-red-100 text-red-600 hover:bg-red-200' },
+  ],
+  cancelada: [
+    { label: 'Restaurar',      estado: 'recibida',       cls: 'bg-gray-100 text-gray-700 hover:bg-gray-200' },
+  ],
+}
+
 function isExpired(f_limite: string | null, today: string): boolean {
   if (!f_limite) return false
   return f_limite < today
 }
 
-/** Props internas del componente de cabecera sortable. */
 interface SortThProps {
   col: string
   label: string
@@ -56,11 +63,6 @@ interface SortThProps {
   onSortChange: (col: string, order: 'asc' | 'desc') => void
 }
 
-/**
- * Cabecera de columna clicable que muestra la dirección de ordenación activa.
- * Al hacer clic en la columna activa alterna entre asc/desc;
- * al hacer clic en una columna nueva aplica desc por defecto.
- */
 function SortTh({ col, label, align = 'left', sortBy, sortOrder, onSortChange }: SortThProps) {
   const active = sortBy === col
   const icon = active ? (sortOrder === 'asc' ? '↑' : '↓') : '↕'
@@ -79,14 +81,6 @@ function SortTh({ col, label, align = 'left', sortBy, sortOrder, onSortChange }:
   )
 }
 
-/**
- * @component
- * Tabla paginada de licitaciones con navegación al detalle al hacer clic en una fila.
- *
- * - Las columnas Codigo, Importe y F. Límite son sortables (clic en cabecera).
- * - Las filas caducadas (fecha límite pasada) se muestran en gris.
- * - Los textos largos se truncan con ellipsis y se muestra el texto completo en tooltip.
- */
 export default function LicitacionesTable({
   items,
   total,
@@ -96,12 +90,17 @@ export default function LicitacionesTable({
   sortBy,
   sortOrder,
   onSortChange,
+  onMoverEstado,
+  pageEstado,
 }: LicitacionesTableProps) {
   const navigate = useNavigate()
   const today = new Date().toISOString().slice(0, 10)
   const totalPages = Math.ceil(total / pageSize)
   const from = (page - 1) * pageSize + 1
   const to = Math.min(page * pageSize, total)
+
+  const acciones = pageEstado ? (ACCIONES[pageEstado] ?? []) : []
+  const showAcciones = acciones.length > 0 && !!onMoverEstado
 
   return (
     <div>
@@ -117,6 +116,7 @@ export default function LicitacionesTable({
               <SortTh col="f_limite" label="F. Limite" sortBy={sortBy} sortOrder={sortOrder} onSortChange={onSortChange} />
               <th className="px-4 py-3 text-left">Area</th>
               <th className="px-4 py-3 text-left">Estado</th>
+              {showAcciones && <th className="px-4 py-3 text-left">Acciones</th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
@@ -156,13 +156,30 @@ export default function LicitacionesTable({
                     {ESTADO_LABELS[item.estado] ?? item.estado}
                   </span>
                 </td>
+                {showAcciones && (
+                  <td
+                    className="px-4 py-3"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex gap-1">
+                      {acciones.map((accion) => (
+                        <button
+                          key={accion.estado}
+                          onClick={() => onMoverEstado!(item.codigo, accion.estado)}
+                          className={`rounded px-2 py-0.5 text-xs font-medium transition-colors ${accion.cls}`}
+                        >
+                          {accion.label}
+                        </button>
+                      ))}
+                    </div>
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>
         </table>
       </div>
 
-      {/* Paginación */}
       <div className="mt-3 flex items-center justify-between text-sm text-gray-600">
         <span>
           Mostrando {from}–{to} de {total}

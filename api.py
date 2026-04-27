@@ -273,6 +273,7 @@ def _build_where(
     area: str | None,
     contrato: str | None,
     solo_activas: bool,
+    estado: str | None = None,
 ) -> tuple[str, list]:
     """Construye la cláusula WHERE y los parámetros para el listado de licitaciones."""
     conditions: list[str] = []
@@ -291,6 +292,9 @@ def _build_where(
         params.append(contrato)
     if solo_activas:
         conditions.append("f_limite >= date('now')")
+    if estado:
+        conditions.append("COALESCE(estado, 'recibida') = ?")
+        params.append(estado)
     where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
     return where, params
 
@@ -324,13 +328,14 @@ def list_licitaciones(
     area: str | None = Query(None),
     contrato: str | None = Query(None),
     solo_activas: bool = Query(False),
+    estado: str | None = Query(None),
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=MAX_PAGE_SIZE),
     sort_by: str = Query("f_publi"),
     order: Literal["asc", "desc"] = Query("desc"),
 ):
     """Lista licitaciones con filtros opcionales, paginación y ordenación."""
-    where, params = _build_where(q, area, contrato, solo_activas)
+    where, params = _build_where(q, area, contrato, solo_activas, estado)
     order_clause = _build_order(sort_by, order)
     offset = (page - 1) * page_size
     with open_conn() as conn:

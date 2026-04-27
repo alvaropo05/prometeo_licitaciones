@@ -44,7 +44,7 @@ class DBLogHandler(logging.Handler):
         INSERT INTO logs (timestamp, nivel, modulo, mensaje, nombre_fichero, filas, cpv)
         VALUES (?, ?, ?, ?, ?, ?, ?)
     """
-
+#puntos de ruptura revisar timestamp
     def emit(self, record: logging.LogRecord) -> None:
         try:
             ts = datetime.fromtimestamp(record.created).strftime("%Y-%m-%d %H:%M:%S")

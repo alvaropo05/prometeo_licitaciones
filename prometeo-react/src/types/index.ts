@@ -171,4 +171,6 @@ export interface FiltrosState {
   sort_by: string
   /** Dirección de la ordenación. */
   order: 'asc' | 'desc'
+  /** Filtro fijo por estado (recibida, en_analisis, en_preparacion, cancelada…). */
+  estado?: string
 }
