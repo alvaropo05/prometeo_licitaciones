@@ -6,15 +6,23 @@ Cada página es el componente raíz de una ruta. Se montan dentro del `<Outlet>`
 
 ## `LicitacionesPage` — `pages/LicitacionesPage.tsx`
 
-Página principal del listado de licitaciones públicas.
+Página de listado parametrizada por estado. Se reutiliza para las cuatro secciones del sidebar: Recibidas, En análisis, En preparación y Canceladas.
+
+### Props
+
+| Prop | Tipo | Descripción |
+|---|---|---|
+| `estado?` | `string` | Estado fijo que filtra las licitaciones mostradas (`recibida`, `en_analisis`, `en_preparacion`, `cancelada`) |
 
 Gestiona el estado de filtros (`filtros: FiltrosState`) localmente y lo pasa hacia abajo:
 - `FiltrosBar` — lee y modifica los filtros.
-- `LicitacionesTable` — muestra resultados y controla la paginación.
+- `LicitacionesTable` — muestra resultados, controla la paginación y ofrece botones de acción por fila.
 
-**Estado inicial (`DEFAULT_FILTROS`):** sin filtros activos, ordenado por `f_publi` descendente, página 1.
+**Estado inicial (`DEFAULT_FILTROS`):** sin filtros activos, ordenado por `f_publi` descendente, página 1, con `estado` fijo heredado del prop.
 
-Cualquier cambio de filtro resetea a la página 1 para evitar que el usuario quede en una página que ya no existe. La paginación se maneja por separado (sin reset) via `onPageChange`.
+Cualquier cambio de filtro resetea a la página 1 y preserva el `estado` fijo. La paginación se maneja por separado (sin reset) via `onPageChange`.
+
+Al cambiar el estado de una licitación (`onMoverEstado`), se usa `useMutation` + `patchEstado` e invalida la caché `['licitaciones']` para que la fila desaparezca automáticamente.
 
 ---
 
@@ -55,22 +63,6 @@ Página de estadísticas agregadas de las licitaciones.
 Todas las gráficas usan `ResponsiveContainer` para adaptarse al ancho del contenedor sin necesidad de fijar píxeles.
 
 ---
-
-## `KanbanPage` — `pages/KanbanPage.tsx`
-
-Tablero Kanban para gestionar el ciclo de vida de las licitaciones.
-
-Delega toda la lógica en el hook `useKanban`. Renderiza las columnas a partir del array `COLUMNAS`:
-
-| Clave | Título | Color |
-|---|---|---|
-| `recibida` | Recibidas | Gris |
-| `en_analisis` | En análisis | Azul |
-| `en_preparacion` | En preparación | Naranja |
-| `presentada` | Presentada | Verde |
-| `cancelada` | Canceladas | Rojo |
-
-Si `useKanban` devuelve un error de PATCH, se muestra un banner rojo encima del tablero.
 
 ---
 

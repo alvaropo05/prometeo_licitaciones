@@ -100,6 +100,7 @@ Al iniciar, FastAPI ejecuta `lifespan()`:
 | `area` | string | — | Filtro exacto por área |
 | `contrato` | string | — | Filtro exacto por tipo de contrato |
 | `solo_activas` | bool | `false` | Solo licitaciones con `f_limite >= hoy` |
+| `estado` | string | — | Filtro por estado: `recibida`, `en_analisis`, `en_preparacion`, `cancelada`… |
 | `page` | int | `1` | Página a devolver |
 | `page_size` | int | `50` | Registros por página (máx. 200) |
 | `sort_by` | string | `f_publi` | Columna de ordenación |

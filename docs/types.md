@@ -127,3 +127,4 @@ Estado completo de los filtros de búsqueda. Vive en `LicitacionesPage` y se pas
 | `page` | `number` | Página actual (base 1) |
 | `sort_by` | `string` | Columna de ordenación |
 | `order` | `'asc' \| 'desc'` | Dirección de ordenación |
+| `estado?` | `string` | Filtro fijo por estado; lo fija `LicitacionesPage` según su ruta y el usuario no puede cambiarlo |

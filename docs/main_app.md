@@ -41,12 +41,16 @@ Define el árbol de rutas con React Router v6 y lanza la sincronización de corr
 
 | Ruta | Componente | Descripción |
 |---|---|---|
-| `/` | `Navigate to /licitaciones` | Redirección automática sin historial extra |
-| `/licitaciones` | `LicitacionesPage` | Listado paginado con filtros |
+| `/` | `Navigate to /recibidas` | Redirección automática sin historial extra |
+| `/recibidas` | `LicitacionesPage estado="recibida"` | Licitaciones recién recibidas |
+| `/en-analisis` | `LicitacionesPage estado="en_analisis"` | Licitaciones en fase de análisis |
+| `/en-preparacion` | `LicitacionesPage estado="en_preparacion"` | Licitaciones en preparación de oferta |
+| `/canceladas` | `LicitacionesPage estado="cancelada"` | Licitaciones descartadas |
 | `/licitaciones/:codigo` | `DetallePage` | Detalle de una licitación. `:codigo` puede contener `%2F` |
 | `/dashboard` | `DashboardPage` | Estadísticas y gráficas agregadas |
 | `/logs` | `LogsPage` | Visor de logs del sistema |
-| `/tablero` | `KanbanPage` | Tablero Kanban |
+
+Cada ruta de estado lleva `key={estado}` para forzar el remount del componente al navegar entre páginas y que los filtros se reinicialicen con el estado correcto.
 
 Todas las rutas hijas renderizan dentro del shell `Layout`.
 

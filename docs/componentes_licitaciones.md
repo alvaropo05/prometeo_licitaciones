@@ -42,6 +42,8 @@ Tabla paginada de licitaciones con ordenación por columna y navegación al deta
 | `sortBy` | `string` | Campo activo de ordenación |
 | `sortOrder` | `'asc' \| 'desc'` | Dirección de ordenación |
 | `onSortChange` | `(col, order) => void` | Callback al hacer clic en una cabecera sortable |
+| `onMoverEstado?` | `(codigo, estado) => void` | Callback al pulsar un botón de acción; si se omite no aparece la columna |
+| `pageEstado?` | `string` | Estado de la página actual; determina qué botones de acción se muestran |
 
 ### Comportamiento
 
@@ -49,6 +51,16 @@ Tabla paginada de licitaciones con ordenación por columna y navegación al deta
 - **Filas caducadas:** `f_limite` pasada → texto en gris (`text-gray-400`).
 - **Textos largos:** truncados con `truncate()` y tooltip con el texto completo (`title`).
 - **Navegación:** clic en fila → `navigate('/licitaciones/:codigo')` con `encodeURIComponent`.
+- **Columna Acciones:** visible solo cuando se pasan `onMoverEstado` y `pageEstado`. Muestra botones contextuales según el estado de la página; el clic en los botones detiene la propagación para no navegar al detalle.
+
+### Botones de acción por estado
+
+| Estado de la página | Botones disponibles |
+|---|---|
+| `recibida` | → En análisis · Cancelar |
+| `en_analisis` | → En preparación · Cancelar |
+| `en_preparacion` | Cancelar |
+| `cancelada` | Restaurar (vuelve a `recibida`) |
 
 ### Componente interno `SortTh`
 
