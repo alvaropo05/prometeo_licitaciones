@@ -84,12 +84,13 @@ async def lifespan(_app: FastAPI):
 app = FastAPI(title="Prometeo API", lifespan=lifespan)
 
 # Permite peticiones desde el frontend de desarrollo (Vite en FRONTEND_PORT)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=FRONTEND_ORIGINS,
-    allow_methods=["GET", "POST", "PATCH"],
-    allow_headers=["Content-Type", "Authorization", "Accept"],
-)
+# CORS deshabilitado - frontend desconectado
+# app.add_middleware(
+#     CORSMiddleware,
+#     allow_origins=FRONTEND_ORIGINS,
+#     allow_methods=["GET", "POST", "PATCH"],
+#     allow_headers=["Content-Type", "Authorization", "Accept"],
+# )
 
 
 # ---------------------------------------------------------------------------
